@@ -23,7 +23,7 @@ export function usePhotoUploadQueue(costumeId: number | null | undefined) {
   );
 
   useEffect(() => {
-    queue.setCostumeId(costumeId ?? null);
+    if (costumeId != null) queue.setCostumeId(costumeId);
   }, [queue, costumeId]);
 
   useEffect(() => () => queue.shutdown(), [queue]);
@@ -39,6 +39,8 @@ export function usePhotoUploadQueue(costumeId: number | null | undefined) {
     done,
     failed,
     pending: total - done - failed,
+    /** Костюм создан: кадры уходят сразу, ещё до перерисовки (форма может закрыться). */
+    start: (id: number) => queue.setCostumeId(id),
     add: (sources: ImageBitmapSource[]) => sources.forEach((source) => queue.add(source)),
     remove: (id: number) => queue.remove(id),
     retryFailed: () => queue.retryFailed(),
