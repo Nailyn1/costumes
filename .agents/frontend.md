@@ -95,13 +95,31 @@ export function useCreateCostume() {
 - ESLint: `eslint.config.js` (flat). `.eslintrc.cjs` — устаревший, не используется.
 - Кавычки двойные (как в существующем коде).
 
-## 7. Env
+## 7. Фото костюмов (`features/costumes/photos/`)
+
+Готовые компоненты и хуки; формы и экраны подключают их (T-113, T-114).
+
+| Что | Где |
+|---|---|
+| Сжатие (1600 px / превью 320 px, JPEG, EXIF-ориентация) | `utils/compressImage.ts` |
+| Очередь загрузки (параллельность 2, повтор сетевых/5xx, ожидание `costumeId`) | `utils/PhotoUploadQueue.ts`, хук `usePhotoUploadQueue(costumeId \| null)` |
+| Камера с серийной съёмкой + выбор из галереи | `CostumeCamera`, кнопки — `CostumePhotoPicker` |
+| Лента превью (список запрашивается только при `photoCount > 0`) и просмотр | `CostumePhotoStrip`, `CostumePhotoViewer` |
+| Список / удаление / порядок | `useCostumePhotos(id, enabled)`, `useDeleteCostumePhoto`, `useReorderCostumePhotos` |
+
+Правила памяти: в React Query лежат только метаданные и URL; blob-URL превью кадров освобождаются сразу после загрузки или удаления; полноразмерные картинки в DOM только внутри открытого `CostumePhotoViewer`; поток камеры гасится при закрытии (`Viewfinder` монтируется только в открытой модалке). Если костюма ещё нет, кадры ждут в очереди; когда форма закрылась, очередь с известным `costumeId` дозагружается в фоне, а без него — освобождается (`shutdown`).
+
+Загрузка идёт через `apiClient`: для `form-data`-операций fetcher собирает `FormData` (`toFormData`) и ставит `Content-Type: multipart/form-data` — границу подставляет браузер.
+
+**Камера требует HTTPS** (или `localhost`). С телефона по `http://<ip-пк>:5173` `getUserMedia` недоступен: CRM покажет подсказку и оставит выбор из галереи. Чтобы проверить съёмку на телефоне, откройте dev-сервер через HTTPS-туннель (например `ngrok http 5173`; API должен быть достижим с телефона по адресу из `VITE_API_URL`) либо проверяйте на задеплоенном стенде.
+
+## 8. Env
 
 - `VITE_API_URL` — база API (`/api` в проде, `http://localhost:5000` локально).
 - `VITE_SOCKET_URL` — база сокета (`/` в проде).
 - `VITE_SENTRY_DSN` — DSN Sentry (в dev Sentry не инициализируется).
 
-## 8. Проверки перед завершением задачи
+## 9. Проверки перед завершением задачи
 
 ```bash
 cd apps/crm-frontend
