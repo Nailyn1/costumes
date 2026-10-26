@@ -40,6 +40,8 @@ enum OrderStatus {
 
 model VisitOrder {
   orderId: int32;
+  /** Для запроса фото костюма (`GET /costumes/{costumeId}/photos`). */
+  costumeId?: int32;
   childName: CostumeApp.Children.ChildName;
   costumeName: string;
   inventoryCode: CostumeApp.Costumes.InventoryCode;
@@ -80,6 +82,8 @@ model Notification {
 
 model Order {
   orderId: int32;
+  /** Для запроса фото костюма (`GET /costumes/{costumeId}/photos`). */
+  costumeId?: int32;
   inventoryCode: CostumeApp.Costumes.InventoryCode;
   costumeName: string;
   visitCode: CostumeApp.Costumes.VisitCode;
@@ -604,6 +608,8 @@ model VisitForReturnResponse {
 
 model VisitReturnOrder {
   orderId: int32;
+  /** Для запроса фото костюма (`GET /costumes/{costumeId}/photos`). */
+  costumeId?: int32;
   childName: CostumeApp.Children.ChildName;
   costumeName: string;
   inventoryCode: CostumeApp.Costumes.InventoryCode;

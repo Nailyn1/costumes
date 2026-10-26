@@ -1704,6 +1704,7 @@ export class VisitOrderService {
     );
     const items = orders.map((order) => ({
       orderId: order.id,
+      costumeId: order.costumeId,
       inventoryCode: order.costume.inventoryCode,
       costumeName: order.costume.name,
       photoCount: 0,
@@ -2249,6 +2250,7 @@ export class VisitOrderService {
       notes: visit.notes || '',
       orders: visit.orders.map((order) => ({
         orderId: order.id,
+        costumeId: order.costumeId,
         childName: order.child.name,
         costumeName: order.costume.name,
         inventoryCode: order.costume.inventoryCode,
@@ -2447,6 +2449,7 @@ export class VisitOrderService {
       notes: visit.notes || '',
       orders: visit.orders.map((order) => ({
         orderId: order.id,
+        costumeId: order.costumeId,
         childName: order.child.name,
         costumeName: order.costume.name,
         inventoryCode: order.costume.inventoryCode,

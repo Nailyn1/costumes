@@ -191,6 +191,9 @@ export function IssueModal({
                   rentPrice={order.rentPrice}
                   prepaymentAmount={order.prepaymentAmount}
                   tagBadge={<OrderTagStatusBadge tagStatus={order.tagStatus} />}
+                  costumeId={order.costumeId}
+                  photoCount={order.photoCount}
+                  parts={order.parts}
                 />
               ))}
             </Stack>

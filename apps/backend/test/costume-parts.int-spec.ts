@@ -133,7 +133,7 @@ describe('costume parts and issued snapshot (integration)', () => {
 
     const forIssue = await api.get(`/visits/${visitId}/for-issue`).expect(200);
     expect(forIssue.body).toMatchObject({
-      orders: [{ parts: [hat, cape] }],
+      orders: [{ costumeId, parts: [hat, cape] }],
     });
     const reserved = await api.get(`/visits/${visitId}`).expect(200);
     expect(reserved.body).toMatchObject({ orders: [{ parts: [hat, cape] }] });
@@ -154,7 +154,9 @@ describe('costume parts and issued snapshot (integration)', () => {
     const forReturn = await api
       .get(`/visits/${visitId}/for-return`)
       .expect(200);
-    expect(forReturn.body).toMatchObject({ orders: [{ parts: [hat, cape] }] });
+    expect(forReturn.body).toMatchObject({
+      orders: [{ costumeId, parts: [hat, cape] }],
+    });
     const issued = await api.get(`/visits/${visitId}`).expect(200);
     expect(issued.body).toMatchObject({ orders: [{ parts: [hat, cape] }] });
 

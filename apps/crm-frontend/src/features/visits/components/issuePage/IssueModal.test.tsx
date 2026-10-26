@@ -71,3 +71,48 @@ describe("IssueModal shared payment controls", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 });
+
+describe("IssueModal photos and parts hint (T-114)", () => {
+  const photo = {
+    id: 1,
+    url: "http://img.test/full-1.jpg",
+    thumbUrl: "http://img.test/thumb-1.jpg",
+    width: 1600,
+    height: 1200,
+  };
+  const renderIssue = (order: Partial<GetVisitForIssueDto["orders"][number]>) =>
+    renderWithProviders(
+      <IssueModal
+        opened
+        onClose={vi.fn()}
+        visitId={12}
+        isMobile={false}
+        data={{ ...visit, orders: [{ ...visit.orders[0], costumeId: 20, ...order }] }}
+        isLoading={false}
+        isError={false}
+      />,
+    );
+
+  it("shows the costume photos and the packing hint without any checkboxes", async () => {
+    server.use(http.get(`${API_URL}/costumes/20/photos`, () => HttpResponse.json([photo])));
+    renderIssue({
+      photoCount: 1,
+      parts: [
+        { name: "Головной убор", qty: 1 },
+        { name: "Пояс", qty: 2 },
+      ],
+    });
+
+    expect(screen.getByText("Положить в пакет: Головной убор · Пояс ×2")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Фото 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Головной убор" })).not.toBeInTheDocument();
+  });
+
+  it("offers to add a photo when there is none, and does not block the issue", async () => {
+    renderIssue({ photoCount: 0, parts: [] });
+
+    expect(screen.getByRole("button", { name: /Добавить фото/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Положить в пакет/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Выдать костюмы" })).toBeEnabled();
+  });
+});

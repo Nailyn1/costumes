@@ -492,3 +492,71 @@ describe("ReturnPage: unsettled balances", () => {
     await waitFor(() => expect(settlements).toEqual([{ kind: "customer_refund", amount: 1000 }]));
   });
 });
+
+describe("ReturnPage: costume parts (T-114)", () => {
+  const withParts = () =>
+    server.use(
+      http.get(`${API_URL}/visits/1/for-return`, () => {
+        const visit = visitForReturn({ type: "cash", amount: 5000 }, paidBalance);
+        visit.orders[0] = {
+          ...visit.orders[0],
+          costumeId: 5,
+          photoCount: 0,
+          parts: [
+            { name: "Головной убор", qty: 1 },
+            { name: "Саукеле", qty: 1 },
+          ],
+        } as (typeof visit.orders)[0];
+        return HttpResponse.json(visit);
+      }),
+    );
+
+  it("checks every issued part by default and sends no missingParts", async () => {
+    const { completed } = mockBackend();
+    withParts();
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+
+    expect(await within(dialog).findByRole("checkbox", { name: "Головной убор" })).toBeChecked();
+    expect(within(dialog).getByRole("checkbox", { name: "Саукеле" })).toBeChecked();
+    expect(within(dialog).queryByText(/Не хватает/)).not.toBeInTheDocument();
+
+    await selectAllCostumes(user, dialog);
+    await user.click(returnButton(dialog));
+
+    await waitFor(() => expect(completed).toHaveLength(1));
+    expect(completed[0]).not.toHaveProperty("missingParts");
+  });
+
+  it("flags an unchecked part, keeps the return enabled and sends it as missing", async () => {
+    const { completed } = mockBackend();
+    withParts();
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+
+    await user.click(await within(dialog).findByRole("checkbox", { name: "Саукеле" }));
+    expect(within(dialog).getByText("⚠ Не хватает: Саукеле")).toBeInTheDocument();
+    // клик по части не отмечает сам костюм как возвращённый
+    expect(returnButton(dialog)).toBeDisabled();
+
+    await selectAllCostumes(user, dialog);
+    expect(returnButton(dialog)).toBeEnabled();
+    await user.click(returnButton(dialog));
+
+    await waitFor(() => expect(completed).toHaveLength(1));
+    expect(completed[0]).toMatchObject({ missingParts: [{ orderId: 11, parts: ["Саукеле"] }] });
+  });
+
+  it("returns the part to the list when it is checked again", async () => {
+    mockBackend();
+    withParts();
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+
+    const part = await within(dialog).findByRole("checkbox", { name: "Саукеле" });
+    await user.click(part);
+    await user.click(part);
+
+    expect(within(dialog).queryByText(/Не хватает/)).not.toBeInTheDocument();
+  });
+});

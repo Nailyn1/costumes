@@ -22,6 +22,7 @@ import { useCompleteReturnVisit, useUnissueVisit } from "../../hooks/useVisits";
 import { formatPhoneNumber } from "src/utils/formatters";
 import { useState } from "react";
 import { MoneyInput } from "src/components/MoneyInput";
+import { CostumeCover } from "src/features/costumes/components/CostumeCover";
 
 interface ReturnFormContentProps {
   visitId: number;
@@ -38,6 +39,17 @@ export function ReturnFormContent({
   const unissueMutation = useUnissueVisit();
 
   const [isUnissuing, setIsUnissuing] = useState(false);
+  // Части, которые клиент не вернул (по умолчанию все отмечены, т.е. список пуст)
+  const [missing, setMissing] = useState<Record<number, string[]>>({});
+
+  const togglePart = (orderId: number, name: string) =>
+    setMissing((current) => {
+      const list = current[orderId] ?? [];
+      return {
+        ...current,
+        [orderId]: list.includes(name) ? list.filter((item) => item !== name) : [...list, name],
+      };
+    });
 
   const form = useForm({
     initialValues: {
@@ -66,9 +78,13 @@ export function ReturnFormContent({
       form.setFieldError("settlementAmount", `Укажите сумму от 1 до ${due} ₸`);
       return;
     }
+    const missingParts = Object.entries(missing)
+      .filter(([, parts]) => parts.length > 0)
+      .map(([orderId, parts]) => ({ orderId: Number(orderId), parts }));
     const payload: visitCompleteReturnRequestDto = {
       depositReturned: values.depositReturned,
       notes: values.notes,
+      ...(missingParts.length > 0 && { missingParts }),
       ...(values.settleNow && {
         settlement: {
           kind: data.balance.debt > 0 ? "debt_payment" as const : "customer_refund" as const,
@@ -158,6 +174,7 @@ export function ReturnFormContent({
                 }}
               >
                 <Group justify="space-between" wrap="nowrap">
+                  <CostumeCover url={order.coverThumbUrl} size={56} />
                   <Box style={{ flex: 1, minWidth: 0 }}>
                     <Text size="md" fw={700} truncate="end">
                       {order.costumeName}
@@ -165,6 +182,27 @@ export function ReturnFormContent({
                     <Text size="md" c="dimmed">
                       {order.childName} | Код: {order.inventoryCode}
                     </Text>
+                    {(order.parts ?? []).length > 0 && (
+                      <Stack gap={2} mt={6} onClick={(event) => event.stopPropagation()}>
+                        <Text size="sm" c="dimmed">
+                          Состав при выдаче:
+                        </Text>
+                        {(order.parts ?? []).map((part) => (
+                          <Checkbox
+                            key={part.name}
+                            size="sm"
+                            label={part.qty > 1 ? `${part.name} ×${part.qty}` : part.name}
+                            checked={!(missing[order.orderId] ?? []).includes(part.name)}
+                            onChange={() => togglePart(order.orderId, part.name)}
+                          />
+                        ))}
+                        {(missing[order.orderId] ?? []).length > 0 && (
+                          <Text size="sm" c="orange.9" fw={600}>
+                            ⚠ Не хватает: {(missing[order.orderId] ?? []).join(", ")}
+                          </Text>
+                        )}
+                      </Stack>
+                    )}
                   </Box>
                   <Checkbox
                     checked={isSelected}

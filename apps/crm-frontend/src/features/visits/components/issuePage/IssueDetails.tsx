@@ -11,6 +11,9 @@ import {
 } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { CostumePhotosBlock } from "src/features/costumes/photos/components/CostumePhotosBlock";
+import { formatParts } from "src/features/costumes/utils/costumeTraits";
+import type { CostumePartDto } from "@costumes/shared";
 import { MoneyInput } from "src/components/MoneyInput";
 import { issueBalance } from "../../utils/visitBalance";
 
@@ -130,6 +133,11 @@ interface IssueOrderCardProps {
   rentPrice: number;
   prepaymentAmount?: number;
   tagBadge?: ReactNode;
+  /** Для фото костюма; без него блок фото не показывается. */
+  costumeId?: number;
+  photoCount?: number;
+  /** Подсказка «Положить в пакет» — без чекбоксов. */
+  parts?: CostumePartDto[];
 }
 
 export function IssueOrderCard({
@@ -139,7 +147,11 @@ export function IssueOrderCard({
   rentPrice,
   prepaymentAmount,
   tagBadge,
+  costumeId,
+  photoCount = 0,
+  parts,
 }: IssueOrderCardProps) {
+  const packing = formatParts(parts);
   return (
     <Paper withBorder p="sm" radius="sm" bg="gray.0">
       <Group justify="space-between" align="flex-start">
@@ -155,6 +167,16 @@ export function IssueOrderCard({
             )}
             {tagBadge}
           </Group>
+          {costumeId !== undefined && (
+            <Box mt={6}>
+              <CostumePhotosBlock costumeId={costumeId} photoCount={photoCount} />
+            </Box>
+          )}
+          {packing && (
+            <Text size="md" mt={6}>
+              Положить в пакет: {packing}
+            </Text>
+          )}
         </Box>
         <Box ta="right">
           <Text size="md" fw={600}>
