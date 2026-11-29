@@ -87,7 +87,7 @@ export function createVisitEditDraftFromRequest(
         costumeId: order.costumeId,
         rentPrice: order.rentPrice,
         prepaymentAmount:
-          existing?.prepaymentAmount ?? order.prepaymentAmount ?? 0,
+          order.prepaymentAmount ?? existing?.prepaymentAmount ?? 0,
         finalPayment: existing?.finalPayment,
         notes: order.notes ?? "",
       };
@@ -147,9 +147,7 @@ export function createUpdateReservedVisitRequest(
       childId: Number(order.childId),
       costumeId: Number(order.costumeId),
       rentPrice: Number(order.rentPrice),
-      ...(order.orderId === null
-        ? { prepaymentAmount: order.prepaymentAmount }
-        : {}),
+      prepaymentAmount: order.prepaymentAmount,
       notes: order.notes,
     })),
   });

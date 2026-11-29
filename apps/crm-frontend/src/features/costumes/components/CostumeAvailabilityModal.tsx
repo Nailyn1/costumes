@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Modal,
   Stack,
@@ -33,6 +33,7 @@ import {
 } from "../hooks/useCostumes";
 import { formatPhoneNumber, formatStayDates } from "src/utils/formatters";
 import { CostumeUpdateForm } from "../components/costumeUpdateForm";
+import { CostumePhotosModalButton } from "../photos/components/CostumePhotosModalButton";
 
 interface CostumeAvailabilityModalProps {
   opened: boolean;
@@ -45,6 +46,8 @@ export function CostumeAvailabilityModal({
   onClose,
   costumeId,
 }: CostumeAvailabilityModalProps) {
+  const stackId = useId();
+  const deleteStackId = useId();
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -85,6 +88,7 @@ export function CostumeAvailabilityModal({
   return (
     <>
       <Modal
+        stackId={stackId}
         opened={opened}
         onClose={handleClose}
         size="lg"
@@ -130,6 +134,7 @@ export function CostumeAvailabilityModal({
                   <Title order={3} style={{ wordBreak: "break-word" }}>
                     {data.name}
                   </Title>
+                  <CostumePhotosModalButton costumeId={costumeId!} costumeName={data.name} inventoryCode={data.inventoryCode} photoCount={data.photoCount} />
 
                   <Menu position="bottom-end" withinPortal>
                     <Menu.Target>
@@ -251,6 +256,7 @@ export function CostumeAvailabilityModal({
 
       <Modal
         opened={isDeleteModalOpen}
+        stackId={deleteStackId}
         onClose={() => setIsDeleteModalOpen(false)}
         title={<Text fw={700}>Удаление костюма</Text>}
         centered

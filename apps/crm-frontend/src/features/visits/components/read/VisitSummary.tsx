@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { VisitReadDetailDto } from "@costumes/shared";
+import { CostumePhotosModalButton } from "src/features/costumes/photos/components/CostumePhotosModalButton";
 import { formatPhoneNumber, formatStayDates } from "src/utils/formatters";
 import {
   formatVisitMoney,
@@ -136,17 +137,20 @@ const orderStatuses = {
 
 export function VisitCostumeCard({
   order,
+  onPhotoOpenChange,
 }: {
   order: VisitReadDetailDto["orders"][number];
+  onPhotoOpenChange?: (opened: boolean) => void;
 }) {
   return (
     <Paper withBorder radius="md" p="sm">
       <Stack gap={5}>
         <Group gap={6} wrap="nowrap" align="flex-start">
           <IconHanger size={18} />
-          <Text fw={600}>
+          <Text fw={600} flex={1} miw={0}>
             {order.costumeName} ({order.inventoryCode})
           </Text>
+          <CostumePhotosModalButton costumeId={order.costumeId} costumeName={order.costumeName} inventoryCode={order.inventoryCode} photoCount={order.photoCount} allowUpload={false} onOpenChange={onPhotoOpenChange} />
         </Group>
         <Badge variant="outline" w="fit-content" size="sm">
           {orderStatuses[order.status]}

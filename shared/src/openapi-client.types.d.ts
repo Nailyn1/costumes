@@ -427,6 +427,10 @@ export namespace Schemas {
   export type Visits_MoneyRefundedHistoryPayload = { kind: "money.refunded"; amount: number } & Record<string, unknown>;
   export type Visits_Order = {
     orderId: number;
+    /**
+     * Для запроса фото костюма (`GET /costumes/{costumeId}/photos`).
+     */
+    costumeId?: number;
     inventoryCode: Costumes_InventoryCode;
     costumeName: string;
     visitCode: Costumes_VisitCode;
@@ -680,7 +684,7 @@ export namespace Schemas {
     costumeId: number;
     rentPrice: number;
     /**
-     * Initial prepayment for a new order; an existing order's prepayment cannot change.
+     * Total prepayment for a new or existing order. Omit to preserve an existing order's prepayment; defaults to zero for a new order.
      */
     prepaymentAmount?: number;
     notes?: string;
@@ -698,6 +702,10 @@ export namespace Schemas {
   } & Record<string, unknown>;
   export type Visits_VisitOrder = {
     orderId: number;
+    /**
+     * Для запроса фото костюма (`GET /costumes/{costumeId}/photos`).
+     */
+    costumeId?: number;
     childName: Children_ChildName;
     costumeName: string;
     inventoryCode: Costumes_InventoryCode;
@@ -736,6 +744,10 @@ export namespace Schemas {
     Record<string, unknown>;
   export type Visits_VisitIssueOrder = {
     orderId: number;
+    /**
+     * Для запроса фото костюма (`GET /costumes/{costumeId}/photos`).
+     */
+    costumeId?: number;
     childName: Children_ChildName;
     costumeName: string;
     inventoryCode: Costumes_InventoryCode;
@@ -769,6 +781,10 @@ export namespace Schemas {
   } & Record<string, unknown>;
   export type Visits_VisitReturnOrder = {
     orderId: number;
+    /**
+     * Для запроса фото костюма (`GET /costumes/{costumeId}/photos`).
+     */
+    costumeId?: number;
     childName: Children_ChildName;
     costumeName: string;
     inventoryCode: Costumes_InventoryCode;

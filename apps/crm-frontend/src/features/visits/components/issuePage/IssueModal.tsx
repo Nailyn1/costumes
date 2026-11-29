@@ -19,7 +19,7 @@ import type {
 import { useCancelVisit, useIssueVisit } from "../../hooks/useVisits";
 import { formatPhoneNumber, formatStayDates } from "src/utils/formatters";
 import { useForm } from "@mantine/form";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { OrderTagStatusBadge } from "../OrderTagStatusBadge";
 import {
   IssueOrderCard,
@@ -47,6 +47,7 @@ export function IssueModal({
   isError,
 }: IssueModalProps) {
   const issueMutation = useIssueVisit();
+  const stackId = useId();
   const cancelMutation = useCancelVisit();
 
   const form = useForm({
@@ -121,6 +122,7 @@ export function IssueModal({
 
   return (
     <Modal
+      stackId={stackId}
       opened={opened}
       onClose={handleClose}
       returnFocus={false}
@@ -191,6 +193,9 @@ export function IssueModal({
                   rentPrice={order.rentPrice}
                   prepaymentAmount={order.prepaymentAmount}
                   tagBadge={<OrderTagStatusBadge tagStatus={order.tagStatus} />}
+                  costumeId={order.costumeId}
+                  photoCount={order.photoCount}
+                  parts={order.parts}
                 />
               ))}
             </Stack>

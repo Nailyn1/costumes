@@ -112,6 +112,7 @@ pnpm dev:frontend             # vite → http://localhost:5173
 - **`Cannot find module '../prisma/generated/client'`** → `pnpm exec prisma generate` в `apps/backend`.
 - **ESLint backend: сотни ошибок `Insert ␍`/`Delete ␍`** → проблема окончаний строк на Windows ([T-003](../tasks/backlog/T-003-okonchaniya-strok.md)), к логике отношения не имеет.
 - **Проверка WhatsApp недоступна локально** → проверь тестовый инстанс и три `GREEN_API_*` в `apps/backend/.env`; UI покажет «Не удалось проверить» и разрешит создать визит. Для входящих вебхуков нужен доступный извне адрес с путём `/webhooks/whatsapp`, например `https://<ngrok-host>/webhooks/whatsapp`, а также совпадающий токен вебхука.
+- **Фото не сохраняются, API пишет `connect EACCES …:443` при обращении к S3** → проверить ограничения процесса запуска API. Запущенный агентом sandbox-процесс может принимать локальные запросы, но не иметь доступа к S3; запускать локальный API из обычного терминала либо с разрешённым исходящим доступом. Успешный HEAD к S3 проверяет сеть, но реальную загрузку подтверждают только POST фото, повторный GET метаданных и чтение оригинала/превью из хранилища (T-121).
 - **409 «Request already in progress»** → сработал `IdempotencyInterceptor` (повтор запроса с тем же `X-Idempotency-Key`).
 
 ## 6. Работа в git worktree (параллельные сессии агентов)

@@ -141,6 +141,24 @@ async function selectAllCostumes(user: User, dialog: HTMLElement) {
 }
 
 describe("ReturnPage: awaiting list", () => {
+  it("opens costume photos without toggling return selection or losing the comment", async () => {
+    mockBackend();
+    const data = visitForReturn({ type: "document" }, paidBalance);
+    server.use(
+      http.get(`${API_URL}/visits/1/for-return`, () => HttpResponse.json({ ...data, orders: data.orders.map((order, index) => ({ ...order, costumeId: 128 + index, photoCount: 1 })) })),
+      http.get(`${API_URL}/costumes/128/photos`, () => HttpResponse.json([{ id: 1, url: "http://img.test/photo.jpg", thumbUrl: "http://img.test/thumb.jpg", width: 600, height: 800 }])),
+    );
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+    await user.type(within(dialog).getByLabelText("Комментарий при возврате"), "Проверяем костюм");
+    await user.click(within(dialog).getByRole("button", { name: "Фото: Эльза" }));
+    expect(await screen.findByRole("img", { name: "Фото костюма" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Снять" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Следующее фото" }));
+    await user.keyboard("{Escape}");
+    expect(await screen.findByLabelText("Комментарий при возврате")).toHaveValue("Проверяем костюм");
+    expect(returnButton(dialog)).toBeDisabled();
+  });
   it("lists issued visits and shows a hint when there are none", async () => {
     mockBackend();
     server.use(
@@ -159,6 +177,7 @@ describe("ReturnPage: awaiting list", () => {
     expect(await screen.findByText("#1648")).toBeInTheDocument();
     expect(screen.getByText("Алия")).toBeInTheDocument();
     expect(screen.getByText(/Костюмы: Эльза, Анна/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Карточка" })).not.toBeInTheDocument();
   });
 
   it("searches issued visits only for 2+ characters and opens the chosen one", async () => {
@@ -490,5 +509,73 @@ describe("ReturnPage: unsettled balances", () => {
     await user.type(within(dialog).getByLabelText("Выдано клиенту"), "1000");
     await user.click(within(dialog).getByRole("button", { name: "Записать возврат" }));
     await waitFor(() => expect(settlements).toEqual([{ kind: "customer_refund", amount: 1000 }]));
+  });
+});
+
+describe("ReturnPage: costume parts (T-114)", () => {
+  const withParts = () =>
+    server.use(
+      http.get(`${API_URL}/visits/1/for-return`, () => {
+        const visit = visitForReturn({ type: "cash", amount: 5000 }, paidBalance);
+        visit.orders[0] = {
+          ...visit.orders[0],
+          costumeId: 5,
+          photoCount: 0,
+          parts: [
+            { name: "Головной убор", qty: 1 },
+            { name: "Саукеле", qty: 1 },
+          ],
+        } as (typeof visit.orders)[0];
+        return HttpResponse.json(visit);
+      }),
+    );
+
+  it("checks every issued part by default and sends no missingParts", async () => {
+    const { completed } = mockBackend();
+    withParts();
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+
+    expect(await within(dialog).findByRole("checkbox", { name: "Головной убор" })).toBeChecked();
+    expect(within(dialog).getByRole("checkbox", { name: "Саукеле" })).toBeChecked();
+    expect(within(dialog).queryByText(/Не хватает/)).not.toBeInTheDocument();
+
+    await selectAllCostumes(user, dialog);
+    await user.click(returnButton(dialog));
+
+    await waitFor(() => expect(completed).toHaveLength(1));
+    expect(completed[0]).not.toHaveProperty("missingParts");
+  });
+
+  it("flags an unchecked part, keeps the return enabled and sends it as missing", async () => {
+    const { completed } = mockBackend();
+    withParts();
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+
+    await user.click(await within(dialog).findByRole("checkbox", { name: "Саукеле" }));
+    expect(within(dialog).getByText("⚠ Не хватает: Саукеле")).toBeInTheDocument();
+    // клик по части не отмечает сам костюм как возвращённый
+    expect(returnButton(dialog)).toBeDisabled();
+
+    await selectAllCostumes(user, dialog);
+    expect(returnButton(dialog)).toBeEnabled();
+    await user.click(returnButton(dialog));
+
+    await waitFor(() => expect(completed).toHaveLength(1));
+    expect(completed[0]).toMatchObject({ missingParts: [{ orderId: 11, parts: ["Саукеле"] }] });
+  });
+
+  it("returns the part to the list when it is checked again", async () => {
+    mockBackend();
+    withParts();
+    const user = userEvent.setup();
+    const dialog = await openReturnModal(user);
+
+    const part = await within(dialog).findByRole("checkbox", { name: "Саукеле" });
+    await user.click(part);
+    await user.click(part);
+
+    expect(within(dialog).queryByText(/Не хватает/)).not.toBeInTheDocument();
   });
 });

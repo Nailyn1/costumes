@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
+import type { CostumeCatalogFilters } from "../types/costumeTypes";
 import { costumeService } from "../services/costumes.service";
 import type {
   CostumesListResponseDto,
@@ -27,11 +28,12 @@ export function useSearchAvailableCostumes(
   startDate: string,
   endDate: string,
   excludeVisitId?: number,
+  filters: CostumeCatalogFilters = {},
 ) {
   return useQuery({
-    queryKey: [...costumesKeys.search(searchQuery), startDate, endDate, excludeVisitId],
+    queryKey: [...costumesKeys.search(searchQuery), startDate, endDate, excludeVisitId, filters],
     queryFn: () =>
-      costumeService.searchAvailableCostumes(searchQuery, startDate, endDate, excludeVisitId),
+      costumeService.searchAvailableCostumes(searchQuery, startDate, endDate, excludeVisitId, filters),
     enabled: searchQuery.trim().length >= 2 && !!startDate && !!endDate,
     staleTime: 1000 * 60 * 5,
   });
@@ -102,10 +104,10 @@ export function useDeleteCostume() {
   });
 }
 
-export function useSearchCostume(searchQuery: string) {
+export function useSearchCostume(searchQuery: string, filters: CostumeCatalogFilters = {}) {
   return useQuery({
-    queryKey: [...costumesKeys.search(searchQuery)],
-    queryFn: () => costumeService.searchCostumes(searchQuery),
+    queryKey: [...costumesKeys.search(searchQuery), filters],
+    queryFn: () => costumeService.searchCostumes(searchQuery, filters),
     enabled: searchQuery.trim().length >= 2,
     staleTime: 1000 * 60 * 5,
     placeholderData: keepPreviousData,
@@ -128,11 +130,11 @@ export function useIsAvailableCostume(
   });
 }
 
-export function useCostumeList(enabled = true) {
+export function useCostumeList(filters: CostumeCatalogFilters = {}, enabled = true) {
   return useInfiniteQuery({
-    queryKey: [...costumesKeys.lists()],
+    queryKey: [...costumesKeys.lists(), "page", filters],
     queryFn: ({ pageParam }) =>
-      costumeService.getCostumesList({ page: pageParam }),
+      costumeService.getCostumesList({ page: pageParam, ...filters }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       if (lastPage.hasMore) {

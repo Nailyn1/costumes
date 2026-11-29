@@ -1,4 +1,4 @@
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, Modal } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, renderHook } from "@testing-library/react";
@@ -21,7 +21,7 @@ function createWrapper(queryClient: QueryClient) {
       <QueryClientProvider client={queryClient}>
         <MantineProvider>
           <Notifications />
-          <MemoryRouter>{children}</MemoryRouter>
+          <Modal.Stack><MemoryRouter>{children}</MemoryRouter></Modal.Stack>
         </MantineProvider>
       </QueryClientProvider>
     );

@@ -1,6 +1,7 @@
 import type { GetVisitsForReturnDto } from "@costumes/shared";
 import { Modal, Text, Center, Loader } from "@mantine/core";
 import { ReturnFormContent } from "./ReturnFormContent";
+import { useId } from "react";
 
 interface ReturnModalProps {
   opened: boolean;
@@ -21,8 +22,10 @@ export function ReturnModal({
   isError,
   isMobile,
 }: ReturnModalProps) {
+  const stackId = useId();
   return (
     <Modal
+      stackId={stackId}
       opened={opened}
       onClose={onClose}
       title={

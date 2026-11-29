@@ -11,6 +11,9 @@ import {
 } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { CostumePhotosModalButton } from "src/features/costumes/photos/components/CostumePhotosModalButton";
+import { formatParts } from "src/features/costumes/utils/costumeTraits";
+import type { CostumePartDto } from "@costumes/shared";
 import { MoneyInput } from "src/components/MoneyInput";
 import { issueBalance } from "../../utils/visitBalance";
 
@@ -130,6 +133,11 @@ interface IssueOrderCardProps {
   rentPrice: number;
   prepaymentAmount?: number;
   tagBadge?: ReactNode;
+  /** Для фото костюма; без него блок фото не показывается. */
+  costumeId?: number;
+  photoCount?: number;
+  /** Подсказка «Положить в пакет» — без чекбоксов. */
+  parts?: CostumePartDto[];
 }
 
 export function IssueOrderCard({
@@ -139,7 +147,11 @@ export function IssueOrderCard({
   rentPrice,
   prepaymentAmount,
   tagBadge,
+  costumeId,
+  photoCount = 0,
+  parts,
 }: IssueOrderCardProps) {
+  const packing = formatParts(parts);
   return (
     <Paper withBorder p="sm" radius="sm" bg="gray.0">
       <Group justify="space-between" align="flex-start">
@@ -147,14 +159,22 @@ export function IssueOrderCard({
           <Text size="md" fw={700}>
             {childName} — {costumeName}
           </Text>
-          <Group gap="sm" mt={4}>
+          <Group gap={6} mt={4}>
             {inventoryCode && (
-              <Text size="md" c="dimmed">
+              <Text size="sm" c="dimmed">
                 Код: {inventoryCode}
               </Text>
             )}
+            {costumeId !== undefined && (
+              <CostumePhotosModalButton costumeId={costumeId} costumeName={costumeName} inventoryCode={inventoryCode} photoCount={photoCount} />
+            )}
             {tagBadge}
           </Group>
+          {packing && (
+            <Text size="md" mt={6}>
+              Положить в пакет: {packing}
+            </Text>
+          )}
         </Box>
         <Box ta="right">
           <Text size="md" fw={600}>

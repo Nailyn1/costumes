@@ -116,13 +116,14 @@ function VisitEditForm({
           childId: Number(order.childId),
           costumeId: Number(order.costumeId),
           rentPrice: Number(order.rentPrice),
-          ...(order.orderId === null
-            ? { prepaymentAmount: order.prepaymentAmount }
-            : {}),
+          prepaymentAmount: order.prepaymentAmount,
           notes: order.notes,
         })),
       });
       values.orders.forEach((order, index) => {
+        if (!Number.isInteger(order.prepaymentAmount) || order.prepaymentAmount < 0 || order.prepaymentAmount > Number(order.rentPrice)) {
+          errors[`orders.${index}.prepaymentAmount`] = "Введите предоплату от 0 до стоимости аренды";
+        }
         if (Number(order.childId) < 1) {
           errors[`orders.${index}.childId`] = "Выберите ребёнка";
         }
@@ -320,7 +321,9 @@ function VisitEditForm({
                 <NumberInput
                   label="Предоплата"
                   value={order.prepaymentAmount}
-                  readOnly={order.orderId !== null}
+                  inputMode="numeric"
+                  attributes={{ input: { inputMode: "numeric" } }}
+                  allowLeadingZeros={false}
                   disabled={locked}
                   onChange={(value) =>
                     form.setFieldValue(
@@ -339,7 +342,7 @@ function VisitEditForm({
                 <Text size="sm" c="dimmed" mt="xl">
                   {order.orderId === null
                     ? "Получено за новый костюм"
-                    : "Сохранённая предоплата останется без изменений"}
+                    : "Итоговая предоплата за костюм"}
                 </Text>
               </Group>
               {index < form.values.orders.length - 1 && <Divider />}

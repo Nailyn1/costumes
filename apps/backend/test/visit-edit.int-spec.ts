@@ -71,7 +71,114 @@ describe('reserved visit editing (integration)', () => {
     };
   }
 
-  it('accepts prepayment only for new orders, includes it in totals and receipt, and rejects changing saved prepayments', async () => {
+  it('edits saved prepayment atomically with audit, versioning and replay, without extra payments', async () => {
+    const ids = await seedBooking();
+    const order = await t.prisma.order.findFirstOrThrow({
+      where: { visitId: ids.visitId },
+    });
+    await t.prisma.order.update({
+      where: { id: order.id },
+      data: { tagStatus: 'written' },
+    });
+    let before = 1000;
+    for (const amount of [1500, 0, 5000]) {
+      const visit = await t.prisma.visit.findUniqueOrThrow({
+        where: { id: ids.visitId },
+      });
+      const command = {
+        commandId: randomUUID(),
+        expectedVersion: visit.version,
+        startDateTime: '2026-12-20',
+        endDateTime: '2026-12-21',
+        issueTimeFrom: '10:00',
+        issueTimeTo: '19:00',
+        returnTimeUntil: '19:00',
+        orders: [
+          {
+            orderId: order.id,
+            childId: ids.childId,
+            costumeId: ids.costumeId,
+            rentPrice: 5000,
+            prepaymentAmount: amount,
+          },
+        ],
+      };
+      for (const invalid of [-1, 1.5, 5001]) {
+        await api
+          .patch(`/visits/${ids.visitId}`)
+          .send({
+            ...command,
+            commandId: randomUUID(),
+            orders: [{ ...command.orders[0], prepaymentAmount: invalid }],
+          })
+          .expect(400);
+      }
+      expect(
+        (await t.prisma.order.findUniqueOrThrow({ where: { id: order.id } }))
+          .prepaymentAmount,
+      ).toBe(before);
+      const saved = await api
+        .patch(`/visits/${ids.visitId}`)
+        .send(command)
+        .expect(200);
+      expect(saved.body).toMatchObject({
+        version: visit.version + 1,
+        totals: {
+          totalRent: 5000,
+          totalPrepayment: amount,
+          totalRemaining: 5000 - amount,
+        },
+      });
+      expect(
+        await t.prisma.order.findUniqueOrThrow({ where: { id: order.id } }),
+      ).toMatchObject({ prepaymentAmount: amount, tagStatus: 'written' });
+      const event = await t.prisma.auditEvent.findFirstOrThrow({
+        where: { commandId: command.commandId, action: 'visit.updated' },
+      });
+      expect(event.payload).toMatchObject({
+        orderChanges: [
+          {
+            before: { prepaymentAmount: before },
+            after: { prepaymentAmount: amount },
+          },
+        ],
+      });
+      const replay = await api
+        .patch(`/visits/${ids.visitId}`)
+        .send(command)
+        .expect(200);
+      expect(replay.body).toEqual(saved.body);
+      await api
+        .patch(`/visits/${ids.visitId}`)
+        .send({ ...command, commandId: randomUUID() })
+        .expect(409);
+      // Новая команда без изменений не увеличивает версию и не добавляет событие.
+      const noopId = randomUUID();
+      await api
+        .patch(`/visits/${ids.visitId}`)
+        .send({
+          ...command,
+          commandId: noopId,
+          expectedVersion: visit.version + 1,
+        })
+        .expect(200);
+      expect(
+        (await t.prisma.visit.findUniqueOrThrow({ where: { id: ids.visitId } }))
+          .version,
+      ).toBe(visit.version + 1);
+      expect(
+        await t.prisma.auditEvent.count({ where: { commandId: noopId } }),
+      ).toBe(0);
+      before = amount;
+    }
+    expect(
+      await t.prisma.visitMoneyOperation.count({
+        where: { visitId: ids.visitId },
+      }),
+    ).toBe(0);
+  });
+
+  it('accepts initial prepayment for new orders and preserves omitted saved prepayments', async () => {
     const ids = await seedBooking();
     const visit = await t.prisma.visit.findUniqueOrThrow({
       where: { id: ids.visitId },
@@ -117,7 +224,7 @@ describe('reserved visit editing (integration)', () => {
       .patch(`/visits/${ids.visitId}`)
       .send({
         ...command,
-        orders: [{ ...command.orders[0], prepaymentAmount: 1200 }],
+        orders: [{ ...command.orders[0], prepaymentAmount: 5001 }],
       })
       .expect(400);
     expect(

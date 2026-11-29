@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, Modal } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -19,7 +19,7 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <MantineProvider defaultColorScheme="auto">
         <Notifications position="top-right" zIndex={1000} />
-        <RouterProvider router={router} />
+        <Modal.Stack><RouterProvider router={router} /></Modal.Stack>
       </MantineProvider>
 
       {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}

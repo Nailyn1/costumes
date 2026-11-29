@@ -90,6 +90,7 @@ function mockBackend(
     () => HttpResponse.json("1648", { status: 201 }),
   );
   server.use(
+    http.get(`${API_URL}/costume-categories`, () => HttpResponse.json([])),
     http.get(`${API_URL}/clients/search`, () => HttpResponse.json([aliya])),
     http.get(`${API_URL}/clients/:clientId/whatsapp-availability`, () => {
       whatsappChecks();
@@ -140,7 +141,9 @@ async function pickChild(user: User, name: string) {
 async function findCostumeInput() {
   const title = await screen.findByText("Костюм", { selector: "p" });
   const block = title.parentElement?.parentElement as HTMLElement;
-  return within(block).getByRole("combobox");
+  // рядом с полем поиска стоит фильтр по категории (aria-label «Категория»)
+  const search = within(block).getAllByRole("combobox").find((element) => element.getAttribute("aria-label") !== "Категория");
+  return search as HTMLElement;
 }
 
 async function pickCostume(user: User, query: string, optionText: RegExp) {

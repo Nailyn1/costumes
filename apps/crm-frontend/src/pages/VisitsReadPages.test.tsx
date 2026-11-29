@@ -144,6 +144,21 @@ function renderDetail() {
 }
 
 describe("visit read pages", () => {
+  it("opens photos from a visit and closes only the viewer on Escape", async () => {
+    const detail = visitDetail();
+    detail.orders[0].photoCount = 1;
+    server.use(
+      http.get(`${API_URL}/visits/41`, () => HttpResponse.json(detail)),
+      http.get(`${API_URL}/visits/41/history`, () => HttpResponse.json(emptyHistory)),
+      http.get(`${API_URL}/costumes/9/photos`, () => HttpResponse.json([{ id: 1, url: "http://img.test/full.jpg", thumbUrl: "http://img.test/thumb.jpg", width: 600, height: 800 }])),
+    );
+    renderWithProviders(<Routes><Route path="/" element={<Navigate to="/bookings/visits/41" replace />} /><Route path="/bookings/visits/:visitId" element={<VisitDetailPage />} /><Route path="/bookings/visits" element={<div>Карточка закрыта</div>} /></Routes>);
+    await userEvent.click(await screen.findByRole("button", { name: "Фото: Эльза" }));
+    expect(await screen.findByRole("img", { name: "Фото костюма" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("dialog", { name: /Алия · #0041/ })).toBeInTheDocument();
+    expect(screen.queryByText("Карточка закрыта")).not.toBeInTheDocument();
+  });
   it("opens a modal from the entire row and preserves the list search after closing", async () => {
     server.use(
       http.get(`${API_URL}/visits`, () =>

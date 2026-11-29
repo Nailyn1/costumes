@@ -615,6 +615,7 @@ export type Visits_Order = __TypedOpenapi.Schemas.Visits_Order;
 export const Visits_Order = z
   .object({
     orderId: z.number().int(),
+    costumeId: z.number().int().optional(),
     inventoryCode: Costumes_InventoryCode,
     costumeName: z.string(),
     visitCode: Costumes_VisitCode,
@@ -1004,6 +1005,7 @@ export type Visits_VisitOrder = __TypedOpenapi.Schemas.Visits_VisitOrder;
 export const Visits_VisitOrder = z
   .object({
     orderId: z.number().int(),
+    costumeId: z.number().int().optional(),
     childName: Children_ChildName,
     costumeName: z.string(),
     inventoryCode: Costumes_InventoryCode,
@@ -1044,6 +1046,7 @@ export type Visits_VisitIssueOrder = __TypedOpenapi.Schemas.Visits_VisitIssueOrd
 export const Visits_VisitIssueOrder = z
   .object({
     orderId: z.number().int(),
+    costumeId: z.number().int().optional(),
     childName: Children_ChildName,
     costumeName: z.string(),
     inventoryCode: Costumes_InventoryCode,
@@ -1079,6 +1082,7 @@ export type Visits_VisitReturnOrder = __TypedOpenapi.Schemas.Visits_VisitReturnO
 export const Visits_VisitReturnOrder = z
   .object({
     orderId: z.number().int(),
+    costumeId: z.number().int().optional(),
     childName: Children_ChildName,
     costumeName: z.string(),
     inventoryCode: Costumes_InventoryCode,

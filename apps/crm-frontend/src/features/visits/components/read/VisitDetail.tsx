@@ -112,6 +112,7 @@ function VisitDetailContent({
   const visitId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
   const isMobile = useMediaQuery("(max-width: 767px)");
   const [issueOpened, setIssueOpened] = useState(false);
+  const [photosOpened, setPhotosOpened] = useState(false);
   const [returnOpened, setReturnOpened] = useState(false);
   const [settleOpened, setSettleOpened] = useState(false);
   const [depositOpened, setDepositOpened] = useState(false);
@@ -156,7 +157,7 @@ function VisitDetailContent({
   const visit = detailQuery.data;
   useEffect(() => {
     onNestedChange(
-      issueOpened ||
+      photosOpened || issueOpened ||
         returnOpened ||
         settleOpened ||
         depositOpened ||
@@ -166,6 +167,7 @@ function VisitDetailContent({
     );
   }, [
     onNestedChange,
+    photosOpened,
     issueOpened,
     returnOpened,
     settleOpened,
@@ -519,7 +521,7 @@ function VisitDetailContent({
       <Stack gap="xs">
         <Text fw={600}>Состав визита · {visit.orders.length}</Text>
         {visit.orders.map((order) => (
-          <VisitCostumeCard key={order.orderId} order={order} />
+          <VisitCostumeCard key={order.orderId} order={order} onPhotoOpenChange={setPhotosOpened} />
         ))}
       </Stack>
       <Text fw={600}>История визита</Text>

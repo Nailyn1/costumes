@@ -309,7 +309,7 @@ describe("visit history grouping", () => {
       prepaymentAmount: 0,
       notes: "",
     };
-    const after = { ...before, rentPrice: 11000 };
+    const after = { ...before, rentPrice: 11000, prepaymentAmount: 1500 };
     const updated = makeEvent({
       id: 20,
       action: "visit.updated",
@@ -354,6 +354,7 @@ describe("visit history grouping", () => {
     expect(presentation.details).toEqual(
       expect.arrayContaining([expect.stringContaining("аренда:")]),
     );
+    expect(presentation.details).toEqual(expect.arrayContaining([expect.stringContaining("предоплата:")]));
     expect(
       presentation.details.filter((detail) =>
         detail.includes("Бирка сброшена"),

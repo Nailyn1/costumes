@@ -1,4 +1,5 @@
 import { useMarkCostumeAsWritten } from "../../hooks/useVisits";
+import { CostumePhotosModalButton } from "src/features/costumes/photos/components/CostumePhotosModalButton";
 import { Badge, Button, Group, Paper, Stack, Table, Text } from "@mantine/core";
 import type { CostumeDesktopAndMobileProps } from "../../types/visitTypes";
 import { IconCheck, IconInfoCircle, IconPhone } from "@tabler/icons-react";
@@ -90,6 +91,14 @@ export function CostumeDesktopTable({ items }: CostumeDesktopAndMobileProps) {
                         >
                           {order.inventoryCode}
                         </Badge>
+                        {order.costumeId !== undefined && (
+                          <CostumePhotosModalButton
+                            costumeId={order.costumeId}
+                            costumeName={order.costumeName}
+                            inventoryCode={order.inventoryCode}
+                            photoCount={order.photoCount}
+                          />
+                        )}
                       </Stack>
                     </Table.Td>
 

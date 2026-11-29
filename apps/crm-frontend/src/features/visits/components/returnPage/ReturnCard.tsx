@@ -10,7 +10,6 @@ import {
   Button,
 } from "@mantine/core";
 import { IconArrowRight } from "@tabler/icons-react";
-import { Link } from "react-router-dom";
 import { WhatsAppButton } from "src/components/WhatsAppButton";
 import { formatPhoneNumber, formatStayDates } from "src/utils/formatters";
 
@@ -66,7 +65,6 @@ export function ReturnCard({ visit, onClick }: ReturnCardProps) {
           </Text>
 
           <Group gap="xs">
-            <Button component={Link} to={`/bookings/visits/${visit.visitId}`} variant="subtle" size="sm">Карточка</Button>
             <Button size="md" variant="light" rightSection={<IconArrowRight size={14} />} onClick={onClick}>
               Оформить
             </Button>
