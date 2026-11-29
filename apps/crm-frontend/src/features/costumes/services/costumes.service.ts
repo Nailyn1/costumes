@@ -3,6 +3,7 @@ import type {
   UpdateCostumesRequestDto,
 } from "@costumes/shared";
 import type { GetParams } from "src/features/visits/services/visits.service";
+import type { CostumeCatalogFilters } from "../types/costumeTypes";
 import { apiClient } from "src/services/apiClient";
 
 export const costumeService = {
@@ -15,14 +16,15 @@ export const costumeService = {
   deleteCostume(costumeId: number) {
     return apiClient.delete("/costumes/{costumeId}", { path: { costumeId } });
   },
-  searchCostumes(searchQuery: string) {
-    return apiClient.get("/costumes/search", { query: { q: searchQuery } });
+  searchCostumes(searchQuery: string, filters: CostumeCatalogFilters = {}) {
+    return apiClient.get("/costumes/search", { query: { q: searchQuery, ...filters } });
   },
   searchAvailableCostumes(
     searchQuery: string,
     stardDate: string,
     endDate: string,
     excludeVisitId?: number,
+    filters: CostumeCatalogFilters = {},
   ) {
     return apiClient.get("/costumes/search-available", {
       query: {
@@ -30,13 +32,14 @@ export const costumeService = {
         startDate: stardDate,
         endDate: endDate,
         excludeVisitId,
+        ...filters,
       },
     });
   },
   isAvailableCostume(costumeId: number) {
     return apiClient.get("/costumes/{costumeId}/availability", { path: { costumeId } });
   },
-  getCostumesList(params?: GetParams) {
+  getCostumesList(params?: GetParams & CostumeCatalogFilters) {
     return apiClient.get("/costumes/list", { query: params });
   },
 };

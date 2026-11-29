@@ -83,7 +83,7 @@ const visit: VisitReadDetailDto = {
 };
 
 describe("VisitEditModal", () => {
-  it("allows entering initial prepayment only for a new order and removing the unsaved row", async () => {
+  it("allows editing saved prepayment and adding a prepaid unsaved row", async () => {
     const user = userEvent.setup();
     render(
       <MantineProvider>
@@ -96,7 +96,7 @@ describe("VisitEditModal", () => {
         />
       </MantineProvider>,
     );
-    expect(screen.getByLabelText("Предоплата")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Предоплата")).not.toHaveAttribute("readonly");
     await user.click(screen.getByRole("button", { name: "Добавить костюм" }));
     const field = screen.getAllByLabelText("Предоплата")[1];
     expect(field).not.toHaveAttribute("readonly");
@@ -105,6 +105,15 @@ describe("VisitEditModal", () => {
     expect(field).toHaveValue("₸ 1500");
     await user.click(screen.getByRole("button", { name: "Удалить" }));
     expect(screen.getAllByLabelText("Предоплата")).toHaveLength(1);
+  });
+  it.each([0, 4500])("sends the edited saved prepayment %i", async (amount) => {
+    const onSave = vi.fn();
+    render(<MantineProvider><VisitEditModal opened onClose={vi.fn()} visit={visit} isMobile={false} onSave={onSave} /></MantineProvider>);
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText("Предоплата"));
+    await user.type(screen.getByLabelText("Предоплата"), String(amount));
+    await user.click(screen.getByRole("button", { name: "Сохранить изменения" }));
+    expect(onSave.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ orders: [expect.objectContaining({ orderId: 31, prepaymentAmount: amount })] }));
   });
   it("keeps notes and order data when the rental dates change", async () => {
     const user = userEvent.setup();

@@ -1,7 +1,30 @@
+import type {
+  CostumeCategoryRefDto,
+  CostumeGenderDto,
+  CostumePartDto,
+} from "@costumes/shared";
+
 export interface SelectedCostumeData {
   costumeId: number;
   name: string;
   inventoryCode?: string;
+  category?: CostumeCategoryRefDto | null;
+  gender?: CostumeGenderDto | null;
+  heightFrom?: number | null;
+  heightTo?: number | null;
+  sizeLabel?: string | null;
+  parts?: CostumePartDto[];
+  photoCount?: number;
+  coverThumbUrl?: string;
+}
+
+/** Фильтры каталога; тот же набор принимают список, поиск и поиск свободных. */
+export interface CostumeCatalogFilters {
+  categoryId?: number;
+  gender?: CostumeGenderDto;
+  /** Рост ребёнка, см. */
+  height?: number;
+  withoutCategory?: boolean;
 }
 
 export interface CostumeSearchAvailableFieldProps {

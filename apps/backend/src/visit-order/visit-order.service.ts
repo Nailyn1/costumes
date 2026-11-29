@@ -1099,17 +1099,11 @@ export class VisitOrderService {
           }
           const current = currentOrders.get(input.orderId);
           if (!current) continue;
-          if (
-            input.prepaymentAmount !== undefined &&
-            input.prepaymentAmount !== current.prepaymentAmount
-          ) {
+          const prepaymentAmount =
+            input.prepaymentAmount ?? current.prepaymentAmount;
+          if (input.rentPrice < prepaymentAmount) {
             throw new BadRequestException(
-              'Предоплату сохранённого заказа нельзя изменить в редакторе',
-            );
-          }
-          if (input.rentPrice < current.prepaymentAmount) {
-            throw new BadRequestException(
-              `Цена аренды не может быть ниже предоплаты ${current.prepaymentAmount} ₸`,
+              `Цена аренды не может быть ниже предоплаты ${prepaymentAmount} ₸`,
             );
           }
         }
@@ -1251,6 +1245,8 @@ export class VisitOrderService {
           }
           const updatedNotes =
             input.notes === undefined ? current.notes : input.notes || null;
+          const prepaymentAmount =
+            input.prepaymentAmount ?? current.prepaymentAmount;
           const periodChanged =
             current.startDateTime.getTime() !== startDateTime.getTime() ||
             current.endDateTime.getTime() !== endDateTime.getTime();
@@ -1260,6 +1256,7 @@ export class VisitOrderService {
             childChanged ||
             costumeChanged ||
             current.rentPrice !== input.rentPrice ||
+            current.prepaymentAmount !== prepaymentAmount ||
             current.notes !== updatedNotes ||
             periodChanged ||
             (current.tagStatus === 'written' && windowChanged);
@@ -1274,6 +1271,7 @@ export class VisitOrderService {
                 costumeId: input.costumeId,
                 rentPrice: input.rentPrice,
                 notes: updatedNotes,
+                prepaymentAmount,
                 startDateTime,
                 endDateTime,
                 ...(invalidateTag ? { tagStatus: 'not_written' as const } : {}),
@@ -1297,7 +1295,7 @@ export class VisitOrderService {
                   costumes.find((costume) => costume.id === input.costumeId)
                     ?.inventoryCode ?? current.costume.inventoryCode,
                 rentPrice: input.rentPrice,
-                prepaymentAmount: current.prepaymentAmount,
+                prepaymentAmount,
                 tagStatus: invalidateTag ? 'not_written' : current.tagStatus,
                 notes: updatedNotes,
               },
@@ -1704,6 +1702,7 @@ export class VisitOrderService {
     );
     const items = orders.map((order) => ({
       orderId: order.id,
+      costumeId: order.costumeId,
       inventoryCode: order.costume.inventoryCode,
       costumeName: order.costume.name,
       photoCount: 0,
@@ -2249,6 +2248,7 @@ export class VisitOrderService {
       notes: visit.notes || '',
       orders: visit.orders.map((order) => ({
         orderId: order.id,
+        costumeId: order.costumeId,
         childName: order.child.name,
         costumeName: order.costume.name,
         inventoryCode: order.costume.inventoryCode,
@@ -2447,6 +2447,7 @@ export class VisitOrderService {
       notes: visit.notes || '',
       orders: visit.orders.map((order) => ({
         orderId: order.id,
+        costumeId: order.costumeId,
         childName: order.child.name,
         costumeName: order.costume.name,
         inventoryCode: order.costume.inventoryCode,

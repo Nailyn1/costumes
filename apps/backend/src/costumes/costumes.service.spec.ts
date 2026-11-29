@@ -25,6 +25,18 @@ const end = '2026-12-21T10:00:00Z';
 describe('CostumesService', () => {
   beforeEach(reset);
 
+  it('lists New Year categories first while preserving the remaining order and children', async () => {
+    const child = { id: 4, name: 'Классические', sortOrder: 2 };
+    prisma.costumeCategory.findMany.mockResolvedValue([
+      { id: 1, name: 'Национальные', sortOrder: 1, children: [] },
+      { id: 2, name: 'Новогодние', sortOrder: 2, children: [child] },
+      { id: 3, name: 'Другие', sortOrder: 3, children: [] },
+    ]);
+    const result = await service().listCategories();
+    expect(result.map((category) => category.id)).toEqual([2, 1, 3]);
+    expect(result[0].children).toEqual([child]);
+  });
+
   it('creates a costume and returns the database generated inventory code', async () => {
     prisma.costume.create.mockResolvedValue(makeCostume());
     await expect(service().createCostume({ name: 'Эльза' })).resolves.toEqual({

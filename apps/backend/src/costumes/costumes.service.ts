@@ -383,6 +383,10 @@ export class CostumesService {
 
   async listCategories(): Promise<CostumeCategoryNodeDto[]> {
     const roots = await this.repo.listRootCategories();
+    roots.sort(
+      (a, b) =>
+        Number(b.name === 'Новогодние') - Number(a.name === 'Новогодние'),
+    );
     return roots.map((root) => ({
       id: root.id,
       name: root.name,

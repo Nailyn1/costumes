@@ -1,6 +1,5 @@
-import { Table, Badge, Text, ActionIcon, Button, Group } from "@mantine/core";
+import { Table, Badge, Text, ActionIcon, Group } from "@mantine/core";
 import { IconArrowRight } from "@tabler/icons-react";
-import { Link } from "react-router-dom";
 import type { IssueListProps } from "../../types/visitTypes";
 import { formatPhoneNumber } from "src/utils/formatters";
 
@@ -59,9 +58,6 @@ export function IssueDesktopTable({ items, onOpenVisit }: IssueListProps) {
             </Table.Td>
             <Table.Td>
               <Group gap="xs" wrap="nowrap">
-                <Button component={Link} to={`/bookings/visits/${visit.visitId}`} variant="subtle" size="xs" onClick={(event) => event.stopPropagation()}>
-                  Карточка
-                </Button>
                 <ActionIcon variant="light" color="blue" aria-label="Открыть выдачу">
                   <IconArrowRight size={18} />
                 </ActionIcon>

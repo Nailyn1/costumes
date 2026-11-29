@@ -52,6 +52,85 @@ describe('VisitOrderService', () => {
     service = createService();
   });
 
+  it.each([0, 1500])(
+    'saves a changed reserved prepayment of %i without recording another payment',
+    async (prepaymentAmount) => {
+      const order = {
+        ...makeOrder({
+          tagStatus: 'written',
+          startDateTime: new Date('2026-12-20T10:00:00Z'),
+          endDateTime: new Date('2026-12-21T19:00:00Z'),
+        }),
+        child: makeChild(),
+        costume: makeCostume(),
+      };
+      const visit = {
+        ...makeVisit({
+          startDateTime: order.startDateTime,
+          endDateTime: order.endDateTime,
+        }),
+        client: makeClient(),
+        orders: [order],
+        moneyOperations: [],
+        deposits: [],
+      };
+      txMock.visit.findFirst.mockResolvedValueOnce(visit).mockResolvedValue({
+        ...visit,
+        version: 2,
+        orders: [{ ...order, prepaymentAmount }],
+      });
+      txMock.child.findMany.mockResolvedValue([makeChild()]);
+      txMock.costume.findMany.mockResolvedValue([makeCostume()]);
+      txMock.order.findMany.mockResolvedValue([]);
+      txMock.user.findUnique.mockResolvedValue({ id: 1, name: 'Сотрудник' });
+      const result = await service.updateReservedVisit(
+        1,
+        {
+          commandId: 'a06d6c16-7f80-4507-b601-e03c2c13a54b',
+          expectedVersion: 1,
+          startDateTime: '2026-12-20',
+          endDateTime: '2026-12-21',
+          issueTimeFrom: '10:00',
+          issueTimeTo: '19:00',
+          returnTimeUntil: '19:00',
+          orders: [
+            {
+              orderId: 1,
+              childId: 1,
+              costumeId: 1,
+              rentPrice: 5000,
+              prepaymentAmount,
+            },
+          ],
+        },
+        { source: 'user', userId: 1 },
+      );
+      expect(result.totals.totalPrepayment).toBe(prepaymentAmount);
+      expect(txMock.order.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ prepaymentAmount }) as never,
+        }) as never,
+      );
+      expect(txMock.visitMoneyOperation.create).not.toHaveBeenCalled();
+      expect(txMock.auditEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            payload: expect.objectContaining({
+              orderChanges: [
+                expect.objectContaining({
+                  before: expect.objectContaining({
+                    prepaymentAmount: 1000,
+                  }) as never,
+                  after: expect.objectContaining({ prepaymentAmount }) as never,
+                }),
+              ],
+            }) as never,
+          }) as never,
+        }) as never,
+      );
+    },
+  );
+
   describe('visitIssue', () => {
     const issueData = {
       deposit: { type: 'none' },

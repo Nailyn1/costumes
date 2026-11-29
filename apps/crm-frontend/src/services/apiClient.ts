@@ -28,6 +28,17 @@ const toFetcherResponse = (response: AxiosResponse<unknown>): FetcherResponse =>
   return makeResponse();
 };
 
+/** multipart/form-data: файлы (Blob) уходят частями, остальные поля — строками. */
+export const toFormData = (body: unknown): FormData => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries((body ?? {}) as Record<string, unknown>)) {
+    if (value === undefined || value === null) continue;
+    if (value instanceof Blob) form.append(name, value, value instanceof File ? value.name : name);
+    else form.append(name, String(value));
+  }
+  return form;
+};
+
 const fetcher: Fetcher = {
   async fetch(input) {
     const requestHeaders = new Headers(input.overrides?.headers);
@@ -38,8 +49,13 @@ const fetcher: Fetcher = {
       method: input.method,
       url: input.url.toString(),
       params: input.urlSearchParams,
-      headers: Object.fromEntries(requestHeaders.entries()),
-      data: input.parameters?.body,
+      headers: {
+        ...Object.fromEntries(requestHeaders.entries()),
+        // границу multipart подставляет браузер/axios; JSON-заголовок по умолчанию здесь неверен
+        ...(input.requestFormat === "form-data" ? { "Content-Type": "multipart/form-data" } : {}),
+      },
+      data:
+        input.requestFormat === "form-data" ? toFormData(input.parameters?.body) : input.parameters?.body,
       signal: input.overrides?.signal ?? undefined,
     };
 

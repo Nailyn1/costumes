@@ -19,6 +19,7 @@ apps/*/node_modules
 .codex
 certs
 backups
+/backup/
 **/*.pem
 **/*.key
 **/*.dump

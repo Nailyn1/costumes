@@ -119,8 +119,9 @@ describe("visit edit draft", () => {
     );
   });
 
-  it("sends and restores initial prepayment for a new order without making old prepayment editable", () => {
+  it("sends and restores edited prepayments for existing and new orders", () => {
     const draft = createVisitEditDraft(source());
+    draft.orders[0].prepaymentAmount = 0;
     draft.orders.push({
       ...createEmptyVisitEditOrder(),
       childId: 21,
@@ -133,7 +134,8 @@ describe("visit edit draft", () => {
       7,
       "a06d6c16-7f80-4507-b601-e03c2c13a54b",
     );
-    expect(request.orders[0]).not.toHaveProperty("prepaymentAmount");
+    expect(request.orders[0].prepaymentAmount).toBe(0);
+    expect(createVisitEditDraftFromRequest(source(), request).orders[0].prepaymentAmount).toBe(0);
     expect(request.orders[1].prepaymentAmount).toBe(1500);
     expect(
       createVisitEditDraftFromRequest(source(), request).orders[1]
@@ -171,6 +173,7 @@ describe("visit edit draft", () => {
           childId: 21,
           costumeId: 31,
           rentPrice: 7000,
+          prepaymentAmount: 2000,
           notes: "Позвонить перед выдачей",
         },
       ],

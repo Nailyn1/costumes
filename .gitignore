@@ -7,6 +7,7 @@ dist
 docker-compose.override.yml
 certs/
 backups/
+/backup/
 *.pem
 *.key
 *.dump

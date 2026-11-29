@@ -25,6 +25,10 @@ interface SelectedCardProps {
   onDelete: () => void;
   isDeleting?: boolean;
   renderUpdateForm: (close: () => void) => ReactNode;
+  /** Слева от названия (например, превью). */
+  leading?: ReactNode;
+  /** Дополнительные пункты меню «⋯» — над «Изменить». */
+  extraMenuItems?: ReactNode;
 }
 
 export function SelectedCard({
@@ -36,6 +40,8 @@ export function SelectedCard({
   onDelete,
   isDeleting,
   renderUpdateForm,
+  leading,
+  extraMenuItems,
 }: SelectedCardProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -54,7 +60,8 @@ export function SelectedCard({
           renderUpdateForm(closeEdit)
         ) : (
           <Group justify="space-between" wrap="nowrap">
-            <Stack gap={0} style={{ overflow: "hidden" }}>
+            {leading}
+            <Stack gap={0} style={{ overflow: "hidden", flex: 1 }}>
               <Text fw={500} truncate>
                 {title}
               </Text>
@@ -72,6 +79,7 @@ export function SelectedCard({
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
+                {extraMenuItems}
                 <Menu.Item
                   leftSection={<IconArrowsExchange size={16} />}
                   onClick={onClear}

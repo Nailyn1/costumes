@@ -40,6 +40,8 @@ enum OrderStatus {
 
 model VisitOrder {
   orderId: int32;
+  /** Для запроса фото костюма (`GET /costumes/{costumeId}/photos`). */
+  costumeId?: int32;
   childName: CostumeApp.Children.ChildName;
   costumeName: string;
   inventoryCode: CostumeApp.Costumes.InventoryCode;
@@ -80,6 +82,8 @@ model Notification {
 
 model Order {
   orderId: int32;
+  /** Для запроса фото костюма (`GET /costumes/{costumeId}/photos`). */
+  costumeId?: int32;
   inventoryCode: CostumeApp.Costumes.InventoryCode;
   costumeName: string;
   visitCode: CostumeApp.Costumes.VisitCode;
@@ -165,7 +169,7 @@ model UpdateReservedVisitOrder {
   @minValue(1) childId: int32;
   @minValue(1) costumeId: int32;
   @minValue(0) rentPrice: int32;
-  /** Initial prepayment for a new order; an existing order's prepayment cannot change. */
+  /** Total prepayment for a new or existing order. Omit to preserve an existing order's prepayment; defaults to zero for a new order. */
   @minValue(0) prepaymentAmount?: int32;
   notes?: string;
 }
@@ -604,6 +608,8 @@ model VisitForReturnResponse {
 
 model VisitReturnOrder {
   orderId: int32;
+  /** Для запроса фото костюма (`GET /costumes/{costumeId}/photos`). */
+  costumeId?: int32;
   childName: CostumeApp.Children.ChildName;
   costumeName: string;
   inventoryCode: CostumeApp.Costumes.InventoryCode;

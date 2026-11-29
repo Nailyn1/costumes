@@ -21,7 +21,7 @@ import {
   TypedStatusError,
   type QuickIssueVisitRequestDto,
 } from "@costumes/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -169,6 +169,7 @@ export function QuickIssueForm({
 }: QuickIssueFormProps) {
   const userLogin = useAuthStore((state) => state.user?.login ?? null);
   const isMobile = useMediaQuery("(max-width: 767px)");
+  const reviewStackId = useId();
   const queryClient = useQueryClient();
   const form = useForm<
     QuickIssueVisitRequestDto,
@@ -669,6 +670,7 @@ export function QuickIssueForm({
       </Button>
 
       <Modal
+        stackId={reviewStackId}
         opened={reviewOpened}
         onClose={() => {
           if (!locked) setReviewOpened(false);
@@ -718,19 +720,23 @@ export function QuickIssueForm({
             </Stack>
           </Group>
           <Divider label="Заказы" labelPosition="center" />
-          {orders.map((order, index) => (
-            <IssueOrderCard
-              key={index}
-              childName={childLabel(order.childId ?? 0)}
-              costumeName={costumeLabel(order.costumeId ?? 0)}
-              inventoryCode={
-                queryClient.getQueryData<SelectedCostumeData>(
-                  costumesKeys.detail(order.costumeId ?? 0),
-                )?.inventoryCode
-              }
-              rentPrice={order.rentPrice ?? 0}
-            />
-          ))}
+          {orders.map((order, index) => {
+            const costume = queryClient.getQueryData<SelectedCostumeData>(
+              costumesKeys.detail(order.costumeId ?? 0),
+            );
+            return (
+              <IssueOrderCard
+                key={index}
+                childName={childLabel(order.childId ?? 0)}
+                costumeName={costumeLabel(order.costumeId ?? 0)}
+                inventoryCode={costume?.inventoryCode}
+                rentPrice={order.rentPrice ?? 0}
+                costumeId={order.costumeId ?? undefined}
+                photoCount={costume?.photoCount}
+                parts={costume?.parts}
+              />
+            );
+          })}
           <IssuePaymentFields
             remainingToPay={totalRent}
             totalLabel="Итого к оплате:"

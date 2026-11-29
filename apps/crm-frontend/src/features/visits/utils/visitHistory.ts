@@ -148,6 +148,9 @@ function formatVisitEditDetails(
           `аренда: ${formatMoney(before.rentPrice)} → ${formatMoney(after.rentPrice)}`,
         );
       }
+      if (before.prepaymentAmount !== after.prepaymentAmount) {
+        edits.push(`предоплата: ${formatMoney(before.prepaymentAmount)} → ${formatMoney(after.prepaymentAmount)}`);
+      }
       if ((before.notes ?? "") !== (after.notes ?? "")) {
         edits.push(
           `заметка: ${before.notes?.trim() || "—"} → ${after.notes?.trim() || "—"}`,
