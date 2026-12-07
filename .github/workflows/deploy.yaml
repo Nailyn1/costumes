@@ -85,6 +85,17 @@ jobs:
       - name: Test backend integration
         run: pnpm test:int
 
+      - name: Check backup scripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck -x -P scripts/backup scripts/backup/*.sh
+
+      - name: Verify backup and restore with isolated PostgreSQL
+        run: |
+          docker build -t costumes-backup-test scripts/backup
+          docker run --rm --network none costumes-backup-test bash /opt/backup/test.sh
+
   build-and-push:
     if: github.event_name == 'push'
     needs: check
@@ -104,7 +115,8 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
 
-          touch .env
+          # Только сборка: production-секреты и bind-mount файлы здесь не нужны.
+          touch .env .env.backup
           docker compose build
 
           # Тег по SHA (для отката) и плавающий latest
@@ -112,8 +124,10 @@ jobs:
 
           docker tag nailyn1/costumes-backend:"$IMAGE_TAG" nailyn1/costumes-backend:latest
           docker tag nailyn1/costumes-frontend:"$IMAGE_TAG" nailyn1/costumes-frontend:latest
+          docker tag nailyn1/costumes-backup:"$IMAGE_TAG" nailyn1/costumes-backup:latest
           docker push nailyn1/costumes-backend:latest
           docker push nailyn1/costumes-frontend:latest
+          docker push nailyn1/costumes-backup:latest
 
   deploy:
     needs: build-and-push
@@ -139,8 +153,9 @@ jobs:
 
             test -s /etc/nginx/ssl/pupavka.site/origin.pem
             test -s /etc/nginx/ssl/pupavka.site/origin.key
+            test -s .env.backup
             docker compose config --quiet
-            docker compose pull backend frontend postgres redis
+            docker compose pull backend frontend db-backup postgres redis
 
             docker compose up -d --wait postgres redis
 
@@ -148,3 +163,5 @@ jobs:
             docker compose up -d backend
             docker compose run --rm --no-deps frontend nginx -t
             docker compose up -d frontend
+            # Пересоздание обновляет также bind-mount env после замены inode.
+            docker compose up -d --no-deps --force-recreate db-backup

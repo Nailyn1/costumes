@@ -127,7 +127,7 @@ test -s /var/backups/costumes/before-migrations.dump
 
 GitHub Secrets: `SERVER_IP=185.100.66.194`, `SERVER_USER=root` (пока используется root), `SSH_PRIVATE_KEY` — отдельный ключ CI, `DOCKER_USERNAME`, `DOCKER_PASSWORD`. Текущий workflow не передаёт passphrase: личный ключ владельца с паролем для него не подходит. Публичный CI-ключ добавить отдельной строкой в `authorized_keys`, не заменять рабочий ключ владельца. Лишние некорректные строки удалять только после резервной копии файла и проверки второго SSH-подключения.
 
-Образы собираются в Actions и публикуются в Docker Hub (`nailyn1/costumes-backend`, `nailyn1/costumes-frontend`). Если они приватные, на VPS нужен `docker login` через access token. Сборка на VPS не нужна. Сервер сохраняет git checkout: workflow обновляет его fast-forward до точного SHA релиза и проверяет HEAD. Локальных правок отслеживаемых файлов на сервере быть не должно. `.env` и сертификаты workflow не пересылает.
+Образы собираются в Actions и публикуются в Docker Hub (`nailyn1/costumes-backend`, `nailyn1/costumes-frontend`, `nailyn1/costumes-backup`). Если они приватные, на VPS нужен `docker login` через access token. Сборка на VPS не нужна. Сервер сохраняет git checkout: workflow обновляет его fast-forward до точного SHA релиза и проверяет HEAD. Локальных правок отслеживаемых файлов на сервере быть не должно. `.env`, `.env.backup` и сертификаты workflow не пересылает.
 
 Перед merge: сервер/сертификаты/env/БД готовы, репетиция миграций успешна, деструктивные изменения согласованы. Если это ещё не так — workflow должен оставаться отключённым. PR и merge выполняются по отдельному решению владельца.
 
@@ -137,7 +137,7 @@ GitHub Secrets: `SERVER_IP=185.100.66.194`, `SERVER_USER=root` (пока исп�
 2. Обновляет `/var/www/costumes` до этого SHA, проверяет сертификаты и Compose.
 3. Скачивает образы и ждёт готовности PostgreSQL/Redis.
 4. Выполняет `prisma migrate deploy` в одноразовом backend-контейнере. При ошибке останавливается.
-5. Обновляет backend, проверяет `nginx -t`, обновляет frontend.
+5. Обновляет backend, проверяет `nginx -t`, обновляет frontend и пересоздаёт db-backup.
 
 Запуски workflow сериализованы, чтобы два деплоя не меняли сервер одновременно. Деплой не является атомарным: на обновлениях старый backend работает до завершения миграций, поэтому миграции должны быть совместимы с работающим кодом либо требуется согласованное окно обслуживания. Автоматического отката схемы нет.
 
@@ -147,7 +147,7 @@ GitHub Secrets: `SERVER_IP=185.100.66.194`, `SERVER_USER=root` (пока исп�
 cd /var/www/costumes
 export COMPOSE_FILE=docker-compose.yaml
 export IMAGE_TAG=<полный-SHA-релиза>
-docker compose pull backend frontend postgres redis
+docker compose pull backend frontend db-backup postgres redis
 docker compose up -d --wait postgres redis
 docker compose run --rm --no-deps backend ./node_modules/.bin/prisma migrate deploy
 # Продолжать только при успешной миграции:
@@ -155,6 +155,7 @@ docker compose up -d backend
 docker compose run --rm --no-deps frontend nginx -t
 # Продолжать только при успешной проверке:
 docker compose up -d frontend
+docker compose up -d --no-deps --force-recreate db-backup
 docker compose ps
 docker compose logs --tail=100 backend frontend
 curl -I https://pupavka.site
@@ -163,3 +164,7 @@ curl -I https://pupavka.site
 Проверить вход, поиск клиента, визит, выдачу/возврат, Socket.IO и загрузку фото. Пока T-112…T-114 не влиты, интерфейс фото в релиз не входит. Green API: webhook `https://pupavka.site/api/webhooks/whatsapp`, токен должен совпадать с `.env`; проверить авторизацию инстанса и тестовое уведомление. Проверить публичное чтение фото из S3. Настроить внешние ежедневные бэкапы до работы с живыми данными ([T-012](../tasks/backlog/T-012-bekapy-bd-v-s3.md)).
 
 При замене сертификата перезапустить frontend: `docker compose restart frontend`. Откат образов описан в [architecture.md](./architecture.md#4-инфраструктура-и-деплой); Compose и образ frontend должны оставаться совместимыми по путям сертификатов. Миграции автоматически не откатываются.
+
+## 7. Бэкапы в закрытый S3 (T-012)
+
+Реализация и порядок настройки — [BACKUP.md](../BACKUP.md). До первого деплоя создать на VPS `.env.backup` из `scripts/backup/backup.env.example` (600), настроить lifecycle/мониторинг и публичный age recipient; приватный ключ хранить вне VPS. Сервис `db-backup` входит в основной `docker-compose.yaml`, образ `nailyn1/costumes-backup` собирается и публикуется CI с тегами SHA/latest, workflow скачивает его и пересоздаёт контейнер после обновления приложения. Сборка на VPS не нужна. Непустой `.env.backup` проверяется до запуска миграций; ошибки теста восстановления в основном job `check` блокируют деплой. До первого бэкапа, скачивания и репетиции в отдельной БД настройка не завершена. Перед выключением VPS сохранить сезонную копию вне daily-префикса с lifecycle; фото и Redis требуют отдельного решения.

@@ -3,6 +3,9 @@ dist
 .tsbuildinfo
 *.log
 .env
+.env.backup
+restored_backup/
+*.age
 *.tsbuildinfo
 docker-compose.override.yml
 certs/
