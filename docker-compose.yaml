@@ -64,6 +64,50 @@ services:
     networks:
       - app-network
 
+  db-backup:
+    build: ./scripts/backup
+    image: nailyn1/costumes-backup:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env.backup
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      TZ: UTC
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./.env
+        target: /backup-input/production.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.env.backup
+        target: /backup-input/backup.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - backup_state:/var/lib/backup
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/opt/backup/health.sh"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 18h
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   frontend:
     build:
       context: .
@@ -93,3 +137,4 @@ volumes:
   pg_data:
   redis_data:
   redis_insight_data:
+  backup_state:
