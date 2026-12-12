@@ -399,6 +399,69 @@ export namespace Schemas {
     limit: number;
     hasMore: boolean;
   } & Record<string, unknown>;
+  /**
+   * Кто сейчас держит костюм, нужный для выдачи (заказ `issued` из другого визита).
+   */
+  export type Visits_IssueSheetHeldBy = {
+    visitId: number;
+    visitCode: Costumes_VisitCode;
+    clientName: Clients_ClientName;
+    clientPhone: Clients_PhoneString;
+    endDateTime: string;
+    returnTimeUntil: Visits_TimeString;
+    /**
+     * Дата возврата держателя уже прошла относительно сегодняшнего дня.
+     */
+    overdue: boolean;
+    /**
+     * Держатель вернёт костюм позже, чем его нужно выдать.
+     */
+    conflict: boolean;
+  } & Record<string, unknown>;
+  export type Visits_TagStatus = "written" | "not_written" | "not_required";
+  export type Visits_IssueSheetOrder = {
+    orderId: number;
+    costumeId: number;
+    inventoryCode: Costumes_InventoryCode;
+    costumeName: string;
+    sizeLabel?: string;
+    heightFrom?: number;
+    heightTo?: number;
+    childName: Children_ChildName;
+    rentPrice: number;
+    prepaymentAmount: number;
+    tagStatus: Visits_TagStatus;
+    /**
+     * Текущий состав костюма — строка «Положить: …».
+     */
+    parts: Array<Costumes_CostumePart>;
+    /**
+     * URL превью обложки (первое фото по порядку); нет фото — поле отсутствует.
+     */
+    coverThumbUrl?: string;
+    photoCount: number;
+    heldBy?: Visits_IssueSheetHeldBy;
+  } & Record<string, unknown>;
+  export type Visits_IssueSheetVisit = {
+    visitId: number;
+    visitCode: Costumes_VisitCode;
+    client: { name: Clients_ClientName; phone: Clients_PhoneString } & Record<string, unknown>;
+    startDateTime: string;
+    endDateTime: string;
+    issueTimeFrom: Visits_TimeString;
+    issueTimeTo: Visits_TimeString;
+    returnTimeUntil: Visits_TimeString;
+    notes: string;
+    totalRentPrice: number;
+    totalPrepayment: number;
+    remainingToPay: number;
+    orders: Array<Visits_IssueSheetOrder>;
+  } & Record<string, unknown>;
+  export type Visits_IssueSheetResponse = {
+    startDate: string;
+    endDate: string;
+    visits: Array<Visits_IssueSheetVisit>;
+  } & Record<string, unknown>;
   export type Visits_IssueVisitRequest = {
     additionalPayment: number;
     deposit: { type: Visits_DepositType; amount?: number } & Record<string, unknown>;
@@ -460,7 +523,6 @@ export namespace Schemas {
     status: "pending" | "sent" | "delivered" | "failed" | "read";
     createdAt: string;
   } & Record<string, unknown>;
-  export type Visits_TagStatus = "written" | "not_written" | "not_required";
   export type Visits_VisitHistoryOrderSnapshot = {
     orderId: number;
     childId?: number;
@@ -1271,6 +1333,16 @@ export namespace Endpoints {
     };
     responses: { 200: Schemas.Visits_PaginatedVisitsResponse; default: Schemas.Common_Error };
   };
+  export type get_VisitOperation_getIssueSheet = {
+    method: "GET";
+    path: "/visits/issue-sheet";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      query: { startDate: string; endDate: string };
+    };
+    responses: { 200: Schemas.Visits_IssueSheetResponse; default: Schemas.Common_Error };
+  };
   export type get_VisitOperation_getIssuedVisits = {
     method: "GET";
     path: "/visits/issued";
@@ -1613,6 +1685,7 @@ export type EndpointByMethod = {
     "/costumes/{costumeId}/availability": Endpoints.get_CostumeOperations_getDetailedAvailability;
     "/costumes/{costumeId}/photos": Endpoints.get_CostumePhotoOperations_list;
     "/visits": Endpoints.get_VisitOperation_list;
+    "/visits/issue-sheet": Endpoints.get_VisitOperation_getIssueSheet;
     "/visits/issued": Endpoints.get_VisitOperation_getIssuedVisits;
     "/visits/issued-for-return": Endpoints.get_VisitOperation_getIssuedForReturn;
     "/visits/not_written": Endpoints.get_VisitOperation_getNotWritten;

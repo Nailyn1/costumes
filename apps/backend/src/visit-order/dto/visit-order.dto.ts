@@ -9,6 +9,7 @@ import {
   VisitSettlementRequestSchema,
   UpdateReservedVisitRequestSchema,
   AddAndIssueVisitRequestSchema,
+  IssueSheetQuerySchema,
 } from '@costumes/shared';
 import { createZodDto } from '../../common/zod-dto';
 import { z } from 'zod';
@@ -53,3 +54,5 @@ export class VisitCancelRequest extends createZodDto(
 export class VisitSettlementRequest extends createZodDto(
   VisitSettlementRequestSchema,
 ) {}
+
+export class IssueSheetQuery extends createZodDto(IssueSheetQuerySchema) {}

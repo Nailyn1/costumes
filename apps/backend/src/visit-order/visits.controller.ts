@@ -30,11 +30,14 @@ import {
   VisitSettlementRequest,
   UpdateReservedVisitRequest,
   AddAndIssueVisitRequest,
+  IssueSheetQuery,
 } from './dto/visit-order.dto';
+import { IssueSheetService } from './issue-sheet/issue-sheet.service';
 import {
   CreateVisitResponseDto,
   QuickIssueVisitResponseDto,
   GetVisitForIssueDto,
+  IssueSheetResponseDto,
   GetVisitReservedDto,
   GetVisitReturnSearchDto,
   GetVisitSearchDto,
@@ -63,7 +66,10 @@ function auditActor(req: RequestWithUser): VisitAuditActor {
 
 @Controller('visits')
 export class VisitController {
-  constructor(private readonly visitOrderService: VisitOrderService) {}
+  constructor(
+    private readonly visitOrderService: VisitOrderService,
+    private readonly issueSheetService: IssueSheetService,
+  ) {}
 
   @Post('preview-code')
   @Header('Content-Type', 'application/json')
@@ -155,6 +161,14 @@ export class VisitController {
       page,
       limit,
     );
+  }
+
+  @Get('issue-sheet')
+  @UseGuards(JwtAuthGuard)
+  async getIssueSheet(
+    @Query() query: IssueSheetQuery,
+  ): Promise<IssueSheetResponseDto> {
+    return await this.issueSheetService.build(query.startDate, query.endDate);
   }
 
   @Get('notification')
