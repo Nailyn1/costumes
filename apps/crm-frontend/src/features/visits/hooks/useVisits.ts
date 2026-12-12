@@ -34,6 +34,7 @@ function invalidateVisitReadViews(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ["visits"], refetchType: "none" });
   queryClient.invalidateQueries({ queryKey: ["visit"], refetchType: "none" });
   queryClient.invalidateQueries({ queryKey: ["costumes"] });
+  queryClient.invalidateQueries({ queryKey: ["visits", "issue-sheet"] });
   queryClient.invalidateQueries({ queryKey: visitReadKeys.listPrefix() });
   queryClient.invalidateQueries({ queryKey: visitReadKeys.detailPrefix() });
   queryClient.invalidateQueries({ queryKey: visitHistoryKeys.all });
@@ -114,6 +115,22 @@ export function useReservedVisits(
       return undefined;
     },
     enabled,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export interface IssueSheetPeriod {
+  startDate: string;
+  endDate: string;
+}
+
+/** Сборка на выдачу за период: кормит вкладку «Ещё в прокате» и PDF. */
+export function useIssueSheet(period: IssueSheetPeriod | null) {
+  return useQuery({
+    queryKey: ["visits", "issue-sheet", period],
+    queryFn: () => visitsService.getIssueSheet(period as IssueSheetPeriod),
+    enabled: period !== null,
     refetchInterval: 15000,
     refetchOnWindowFocus: true,
   });

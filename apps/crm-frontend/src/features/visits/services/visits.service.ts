@@ -37,6 +37,9 @@ export const visitsService = {
   getVisitsReserved(params?: GetReservedParams) {
     return apiClient.get("/visits/reserved", { query: params });
   },
+  getIssueSheet(params: { startDate: string; endDate: string }) {
+    return apiClient.get("/visits/issue-sheet", { query: params });
+  },
   searchVisits(search: string) {
     return apiClient.get("/visits/search", { query: { q: search } });
   },
