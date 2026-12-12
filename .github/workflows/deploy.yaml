@@ -1,12 +1,22 @@
 name: Deploy to Production
 
+# Изменения только в документации и задачах не проверяются и не деплоятся.
+# Если в push/PR есть хотя бы один файл вне этого списка, workflow запускается как обычно.
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "**/*.md"
+      - "tasks/**"
+      - ".agents/**"
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "**/*.md"
+      - "tasks/**"
+      - ".agents/**"
 
 concurrency:
   group: production-${{ github.ref }}
