@@ -3290,14 +3290,31 @@ export class VisitOrderService {
       })),
     ];
 
+    const matchingVisits = await this.prisma.visit.findMany({
+      where: { deletedAt: null, OR: searchFilters },
+      select: {
+        id: true,
+        visitCode: true,
+        orders: {
+          where: { deletedAt: null },
+          select: { child: { select: { name: true } } },
+        },
+      },
+    });
     const notifications = await this.prisma.notification.findMany({
       take: 20,
       where: {
         ...(parsedType ? { type: parsedType } : {}),
-        visit: {
-          deletedAt: null,
-          OR: searchFilters,
-        },
+        visit: { deletedAt: null },
+        OR: [
+          { visit: { OR: searchFilters } },
+          {
+            broadcastRecipient: {
+              deletedAt: null,
+              visitIds: { hasSome: matchingVisits.map((visit) => visit.id) },
+            },
+          },
+        ],
       },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -3320,9 +3337,20 @@ export class VisitOrderService {
     const notificationCodes = await this.notificationVisitCodes(notifications);
     return sortBySearchScore(notifications, (notification) => {
       const visit = notification.visit;
+      const grouped = matchingVisits.filter((row) =>
+        notification.broadcastRecipient?.visitIds.includes(row.id),
+      );
 
       return maxScore([
         scoreIdentifierMatch(visit.visitCode, normalizedSearch),
+        ...grouped.map((row) =>
+          scoreIdentifierMatch(row.visitCode, normalizedSearch),
+        ),
+        ...grouped.flatMap((row) =>
+          row.orders.map((order) =>
+            scoreTextMatch(order.child.name, normalizedSearch),
+          ),
+        ),
         scoreTextMatch(visit.client.name, normalizedSearch),
         scorePhoneMatch(visit.client.phone, normalizedSearch),
         ...visit.orders.map((order) =>

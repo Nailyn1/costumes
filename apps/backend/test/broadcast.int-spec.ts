@@ -96,6 +96,11 @@ describe('early pickup broadcasts (integration)', () => {
   }
   async function step(id: number) {
     const row = await t.prisma.broadcast.findUniqueOrThrow({ where: { id } });
+    // Этот помощник моделирует истечение паузы; её восстановление тестируется отдельно.
+    await t.prisma.broadcastRecipient.updateMany({
+      where: { broadcastId: id, attemptFinishedAt: { not: null } },
+      data: { attemptFinishedAt: new Date(Date.now() - 31000) },
+    });
     await t.prisma.broadcast.update({
       where: { id },
       data: { nextStepAt: null },
@@ -275,6 +280,36 @@ describe('early pickup broadcasts (integration)', () => {
       items.some((item) => item.message.includes('раньше назначенного')),
     ).toBe(true);
   });
+  it('finds a grouped invitation by either visit code and a child from the second visit', async () => {
+    const f = await fixture(2);
+    const child = await t.prisma.child.create({
+      data: { name: 'Зарина', clientId: f.client.id },
+    });
+    await t.prisma.order.updateMany({
+      where: { visitId: f.visits[1].id },
+      data: { childId: child.id },
+    });
+    const broadcast = await launch(f.request);
+    await step(broadcast.id);
+    const progress = await service.detail(broadcast.id);
+    for (const query of [
+      ...f.visits.map((visit) => visit.visitCode),
+      child.name,
+    ]) {
+      const response = await api
+        .get(
+          `/visits/notification-search?q=${encodeURIComponent(query)}&type=early_pickup`,
+        )
+        .expect(200);
+      expect(response.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            notificationId: progress.recipients[0].notificationId,
+          }),
+        ]),
+      );
+    }
+  });
   it('schedules one next message with a 20–30 second pause and pauses after three definite errors', async () => {
     const fixtures = await Promise.all([fixture(), fixture(), fixture()]);
     const first = fixtures[0];
@@ -321,5 +356,44 @@ describe('early pickup broadcasts (integration)', () => {
       uncertain: 1,
     });
     expect(t.whatsapp.sendMessage).not.toHaveBeenCalled();
+  });
+  it('keeps the delay after a saved successful send even if nextStepAt was not persisted', async () => {
+    const f = await fixture();
+    const broadcast = await launch(f.request);
+    const finishedAt = new Date();
+    await t.prisma.broadcastRecipient.updateMany({
+      where: { broadcastId: broadcast.id },
+      data: { attemptStatus: 'resolved', attemptFinishedAt: finishedAt },
+    });
+    await service.recover();
+    const calls = t.broadcastQueue.add.mock.calls as unknown as [
+      string,
+      { id: number },
+      { delay: number },
+    ][];
+    const next = calls.filter((call) => call[1].id === broadcast.id).at(-1)!;
+    expect(next[2].delay).toBeGreaterThan(19000);
+    expect(next[2].delay).toBeLessThanOrEqual(20000);
+  });
+
+  it('leaves an active sender untouched while its Redis lock is held', async () => {
+    const f = await fixture();
+    const broadcast = await launch(f.request);
+    await t.prisma.broadcastRecipient.updateMany({
+      where: { broadcastId: broadcast.id },
+      data: { attemptStatus: 'sending' },
+    });
+    const key = `broadcast:${broadcast.id}:lock`;
+    await t.redis.set(key, 'live-worker', 'PX', 120000);
+    try {
+      await service.recover();
+      expect(await service.detail(broadcast.id)).toMatchObject({
+        status: 'running',
+        uncertain: 0,
+      });
+      expect(await t.redis.get(key)).toBe('live-worker');
+    } finally {
+      await t.redis.del(key);
+    }
   });
 });

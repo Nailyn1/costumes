@@ -84,6 +84,10 @@
 
 ## Результат
 
+После ревью PR #28 исправлены три замечания из [Т-127](T-127-ispravleniya-revyu-rassylki-t124.md): общий лок recovery/worker, восстановление минимальной паузы из завершённой попытки и поиск объединённого приглашения по всем кодам/детям. Добавлены регрессионные unit- и integration-тесты; контракт и миграции не менялись.
+
+Повторная полная проверка после исправлений: 455 backend unit + 354 frontend + 135 integration passed; сборки, typecheck и lint зелёные.
+
 Согласованный объём реализован и проверен владельцем на отдельном стенде. Начальный контракт и схема — `4f1088a`; окончательная реализация — `cbce463` (`feat(root): complete early pickup broadcasts`). [Draft PR #28](https://github.com/Nailyn1/costumes/pull/28) из `feat/early-pickup-broadcast` в `main`.
 
 Основные файлы: `shared/api-spec/modules/broadcasts.tsp`, `shared/src/broadcast-message.ts`, `apps/backend/src/broadcast/`, `apps/crm-frontend/src/features/broadcast/`, изменения отправки/уведомлений и Socket.IO. Справка по запуску — [.agents/setup.md](../../.agents/setup.md), устройство — [.agents/architecture.md](../../.agents/architecture.md).

@@ -861,6 +861,7 @@ describe('VisitOrderService', () => {
     });
 
     it('filters deleted orders from notification search results', async () => {
+      prismaMock.visit.findMany.mockResolvedValue([]);
       prismaMock.notification.findMany.mockResolvedValue([]);
 
       await service.searchNotification('Алия');

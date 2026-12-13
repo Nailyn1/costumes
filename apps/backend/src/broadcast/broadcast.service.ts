@@ -24,7 +24,10 @@ import type {
   BroadcastProgressDto,
   BroadcastRequestDto,
 } from '@costumes/shared';
-import { BroadcastRepository } from './broadcast.repository';
+import {
+  BroadcastRepository,
+  type BroadcastDetail,
+} from './broadcast.repository';
 import { broadcastEstimate, groupBroadcastRecipients } from './broadcast.logic';
 import { IssueSheetRepository } from '../visit-order/issue-sheet/issue-sheet.repository';
 import { buildIssueSheet } from '../visit-order/issue-sheet/issue-sheet';
@@ -346,7 +349,7 @@ export class BroadcastService implements OnModuleInit, OnModuleDestroy {
                 durations.reduce((a, b) => a + b, 0) / durations.length,
             }
           : {}),
-        nextStepAt: row.nextStepAt,
+        nextStepAt: this.nextStepAt(row),
         running: row.status === 'running',
       }),
     };
@@ -413,49 +416,64 @@ export class BroadcastService implements OnModuleInit, OnModuleDestroy {
       { id, seq: row.stepSequence },
       {
         jobId: `broadcast-${id}-step-${row.stepSequence}`,
-        delay: Math.max(0, (row.nextStepAt?.getTime() ?? 0) - Date.now()),
+        delay: Math.max(0, (this.nextStepAt(row)?.getTime() ?? 0) - Date.now()),
         attempts: 1,
         removeOnComplete: true,
         removeOnFail: true,
       },
     );
   }
+  private nextStepAt(row: BroadcastDetail): Date | null {
+    // Отправка могла сохраниться до nextStepAt: восстановление не сокращает паузу.
+    const finished = row.recipients.reduce(
+      (latest, recipient) =>
+        Math.max(latest, recipient.attemptFinishedAt?.getTime() ?? 0),
+      0,
+    );
+    const timestamp = Math.max(
+      row.nextStepAt?.getTime() ?? 0,
+      finished ? finished + this.minDelay * 1000 : 0,
+    );
+    return timestamp ? new Date(timestamp) : null;
+  }
   async recover() {
     for (const row of await this.repository.running()) {
-      if (await this.redis.exists(`broadcast:${row.id}:lock`)) continue;
-      const current = await this.repository.find(row.id);
-      if (!current) continue;
-      const sending = current.recipients.filter(
-        (recipient) => recipient.attemptStatus === 'sending',
-      );
-      if (sending.length) {
-        await this.repository.transaction(async (tx) => {
-          const ids = sending.map((recipient) => recipient.notificationId);
-          await tx.updateRecipients(
-            { broadcastId: row.id, attemptStatus: 'sending' },
-            {
-              attemptStatus: 'uncertain',
-              errorText: 'Результат отправки не подтверждён после перезапуска',
-            },
-          );
-          await tx.updateNotifications(
-            { id: { in: ids }, status: 'pending' },
-            {
-              status: 'failed',
-              errorText: 'Результат отправки не подтверждён',
-            },
-          );
-          await tx.update(
-            { id: row.id, status: 'running' },
-            { status: 'paused', pausedReason: 'uncertain_delivery' },
-          );
-        });
-        await this.emit(row.id);
-      } else await this.schedule(row.id);
+      await this.withLock(row.id, async () => {
+        const current = await this.repository.find(row.id);
+        if (!current || current.status !== 'running') return;
+        const sending = current.recipients.filter(
+          (recipient) => recipient.attemptStatus === 'sending',
+        );
+        if (sending.length) {
+          await this.repository.transaction(async (tx) => {
+            const ids = sending.map((recipient) => recipient.notificationId);
+            await tx.updateRecipients(
+              { broadcastId: row.id, attemptStatus: 'sending' },
+              {
+                attemptStatus: 'uncertain',
+                errorText:
+                  'Результат отправки не подтверждён после перезапуска',
+              },
+            );
+            await tx.updateNotifications(
+              { id: { in: ids }, status: 'pending' },
+              {
+                status: 'failed',
+                errorText: 'Результат отправки не подтверждён',
+              },
+            );
+            await tx.update(
+              { id: row.id, status: 'running' },
+              { status: 'paused', pausedReason: 'uncertain_delivery' },
+            );
+          });
+          await this.emit(row.id);
+        } else await this.schedule(row.id);
+      });
     }
   }
 
-  async step(id: number, seq: number) {
+  private async withLock(id: number, work: () => Promise<void>) {
     const key = `broadcast:${id}:lock`;
     const token = randomUUID();
     if ((await this.redis.set(key, token, 'PX', 120000, 'NX')) !== 'OK') return;
@@ -471,12 +489,26 @@ export class BroadcastService implements OnModuleInit, OnModuleDestroy {
     }, 10000);
     renew.unref();
     try {
+      await work();
+    } finally {
+      clearInterval(renew);
+      await this.redis.eval(
+        "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) end return 0",
+        1,
+        key,
+        token,
+      );
+    }
+  }
+
+  async step(id: number, seq: number) {
+    await this.withLock(id, async () => {
       const row = await this.repository.find(id);
       if (
         !row ||
         row.status !== 'running' ||
         row.stepSequence !== seq ||
-        (row.nextStepAt && row.nextStepAt.getTime() > Date.now())
+        (this.nextStepAt(row)?.getTime() ?? 0) > Date.now()
       )
         return;
       if (!(await this.notifications.isInstanceAuthorized())) {
@@ -645,14 +677,6 @@ export class BroadcastService implements OnModuleInit, OnModuleDestroy {
           );
       }
       await this.emit(id);
-    } finally {
-      clearInterval(renew);
-      await this.redis.eval(
-        "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) end return 0",
-        1,
-        key,
-        token,
-      );
-    }
+    });
   }
 }
