@@ -8,6 +8,10 @@ export default defineConfig({
   validation: "strict",
   validateSide: "both",
   schemaNaming: "always-name",
+  // Socket.IO payloads are declared in TypeSpec but have no HTTP references.
+  schemaPatterns: [
+    "^Broadcasts[._](BroadcastProgressEvent|NotificationStatusUpdatedEvent)$",
+  ],
   openapi: { additionalPropertiesDefault: true },
   runtimeTypes: false,
   format: true,

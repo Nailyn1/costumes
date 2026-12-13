@@ -73,10 +73,31 @@ model Visit {
   orders: VisitOrder[];
 }
 
+enum NotificationStatus {
+  pending,
+  sent,
+  delivered,
+  failed,
+  read,
+  isConfirmed,
+  noAccount,
+  skipped,
+}
+
+enum NotificationType {
+  booking_confirmation,
+  early_pickup,
+}
+
+enum NotificationSkipReason {
+  visit_not_reserved,
+  stopped,
+}
+
 model Notification {
   id: int32;
   type: string;
-  status: "pending" | "sent" | "delivered" | "failed" | "read";
+  status: NotificationStatus;
   createdAt: utcDateTime; 
 }
 
@@ -747,7 +768,12 @@ model GetIssuedResponse{
 
 model NotificationItem {
   notificationId: int32;
-  status: "pending" | "sent" | "delivered" | "failed" | "isConfirmed" | "read" | "noAccount";
+  status: NotificationStatus;
+  /** Необязательно до подключения нового backend; затем сделать обязательным. */
+  type?: NotificationType;
+  skipReason?: NotificationSkipReason;
+  /** Все коды объединённого приглашения; visitCode сохраняется для совместимости. */
+  visitCodes?: VisitCode[];
   visitCode: VisitCode;
   clientName: CostumeApp.Clients.ClientName;
   clientPhone: CostumeApp.Clients.PhoneString;
@@ -984,14 +1010,14 @@ getReserved(
 
   @get
   @route("notification")
-  getVisitNotification(@query page?: int32, @query limit?: int32): {
+  getVisitNotification(@query page?: int32, @query limit?: int32, @query type?: NotificationType): {
     @statusCode statusCode: 200;
     @body body: GetNotificationResponse;
   } | Common.Error;
 
   @get
   @route("notification-search")
-  searchNotification(@query @minLength(2) q: string): {
+  searchNotification(@query @minLength(2) q: string, @query type?: NotificationType): {
     @statusCode statusCode: 200;
     @body body: NotificationItem[];
   } | Common.Error;
