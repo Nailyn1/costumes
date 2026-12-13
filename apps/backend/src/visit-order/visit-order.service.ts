@@ -48,6 +48,7 @@ import {
   AddAndIssueVisitRequestDto,
   AddAndIssueVisitResponseDto,
   AddAndIssueVisitResponseSchema,
+  NotificationTypeSchema,
 } from '@costumes/shared';
 import { OrderStatus, Prisma, VisitStatus } from '../prisma/generated/client';
 import { randomUUID } from 'node:crypto';
@@ -3161,19 +3162,27 @@ export class VisitOrderService {
   async visitNotification(
     page: number = 1,
     limit: number = 20,
+    type?: string,
   ): Promise<visitNotificationResponseDto> {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
     const skip = (page - 1) * limit;
 
-    const activeVisit = { visit: { deletedAt: null } };
+    const typeResult = NotificationTypeSchema.safeParse(type);
+    if (type !== undefined && !typeResult.success)
+      throw new BadRequestException('Неизвестный тип уведомления');
+    const parsedType = typeResult.success ? typeResult.data : undefined;
+    const activeVisit = {
+      visit: { deletedAt: null },
+      ...(parsedType ? { type: parsedType } : {}),
+    };
     const [total, totalToday, notifications] = await this.prisma.$transaction([
       this.prisma.notification.count({ where: activeVisit }),
 
       this.prisma.notification.count({
         where: {
-          ...activeVisit,
+          visit: { deletedAt: null },
           createdAt: {
             gte: startOfDay,
           },
@@ -3186,6 +3195,7 @@ export class VisitOrderService {
         where: activeVisit,
         orderBy: { createdAt: 'desc' },
         include: {
+          broadcastRecipient: true,
           visit: {
             include: {
               client: true,
@@ -3202,6 +3212,7 @@ export class VisitOrderService {
       }),
     ]);
 
+    const notificationCodes = await this.notificationVisitCodes(notifications);
     const items = notifications.map((notif) => {
       const visit = notif.visit;
       const childrenNames = Array.from(
@@ -3210,10 +3221,25 @@ export class VisitOrderService {
 
       const costumeNames = visit.orders.map((o) => o.costume.name).join(', ');
 
-      const message = buildVisitMessage(visit);
+      const message =
+        notif.type === 'early_pickup'
+          ? (notif.messageText ?? 'Сообщение ещё не отправлено')
+          : buildVisitMessage(visit);
       return {
         notificationId: notif.id,
         status: notif.status,
+        type: NotificationTypeSchema.parse(notif.type),
+        canResend:
+          notif.status !== 'skipped' &&
+          !['sending', 'uncertain'].includes(
+            notif.broadcastRecipient?.attemptStatus ?? '',
+          ) &&
+          (notif.type !== 'early_pickup' ||
+            ['failed', 'noAccount'].includes(notif.status)),
+        visitCodes: notif.broadcastRecipient?.visitIds.flatMap(
+          (id) => notificationCodes.get(id) ?? [],
+        ) ?? [visit.visitCode],
+        ...(notif.skipReason ? { skipReason: notif.skipReason } : {}),
         visitCode: visit.visitCode,
         clientName: visit.client.name,
         clientPhone: visit.client.phone,
@@ -3233,7 +3259,14 @@ export class VisitOrderService {
     };
   }
 
-  async searchNotification(search: string): Promise<searchNotificationDto[]> {
+  async searchNotification(
+    search: string,
+    type?: string,
+  ): Promise<searchNotificationDto[]> {
+    const typeResult = NotificationTypeSchema.safeParse(type);
+    if (type !== undefined && !typeResult.success)
+      throw new BadRequestException('Неизвестный тип уведомления');
+    const parsedType = typeResult.success ? typeResult.data : undefined;
     const normalizedSearch = normalizeSearchQuery(search);
     if (!isSearchQueryReady(normalizedSearch)) return [];
 
@@ -3257,16 +3290,35 @@ export class VisitOrderService {
       })),
     ];
 
+    const matchingVisits = await this.prisma.visit.findMany({
+      where: { deletedAt: null, OR: searchFilters },
+      select: {
+        id: true,
+        visitCode: true,
+        orders: {
+          where: { deletedAt: null },
+          select: { child: { select: { name: true } } },
+        },
+      },
+    });
     const notifications = await this.prisma.notification.findMany({
       take: 20,
       where: {
-        visit: {
-          deletedAt: null,
-          OR: searchFilters,
-        },
+        ...(parsedType ? { type: parsedType } : {}),
+        visit: { deletedAt: null },
+        OR: [
+          { visit: { OR: searchFilters } },
+          {
+            broadcastRecipient: {
+              deletedAt: null,
+              visitIds: { hasSome: matchingVisits.map((visit) => visit.id) },
+            },
+          },
+        ],
       },
       orderBy: { createdAt: 'desc' },
       include: {
+        broadcastRecipient: true,
         visit: {
           include: {
             client: true,
@@ -3282,11 +3334,23 @@ export class VisitOrderService {
       },
     });
 
+    const notificationCodes = await this.notificationVisitCodes(notifications);
     return sortBySearchScore(notifications, (notification) => {
       const visit = notification.visit;
+      const grouped = matchingVisits.filter((row) =>
+        notification.broadcastRecipient?.visitIds.includes(row.id),
+      );
 
       return maxScore([
         scoreIdentifierMatch(visit.visitCode, normalizedSearch),
+        ...grouped.map((row) =>
+          scoreIdentifierMatch(row.visitCode, normalizedSearch),
+        ),
+        ...grouped.flatMap((row) =>
+          row.orders.map((order) =>
+            scoreTextMatch(order.child.name, normalizedSearch),
+          ),
+        ),
         scoreTextMatch(visit.client.name, normalizedSearch),
         scorePhoneMatch(visit.client.phone, normalizedSearch),
         ...visit.orders.map((order) =>
@@ -3301,11 +3365,26 @@ export class VisitOrderService {
 
       const costumeNames = visit.orders.map((o) => o.costume.name).join(', ');
 
-      const message = buildVisitMessage(visit);
+      const message =
+        notif.type === 'early_pickup'
+          ? (notif.messageText ?? 'Сообщение ещё не отправлено')
+          : buildVisitMessage(visit);
 
       return {
         notificationId: notif.id,
         status: notif.status,
+        type: NotificationTypeSchema.parse(notif.type),
+        canResend:
+          notif.status !== 'skipped' &&
+          !['sending', 'uncertain'].includes(
+            notif.broadcastRecipient?.attemptStatus ?? '',
+          ) &&
+          (notif.type !== 'early_pickup' ||
+            ['failed', 'noAccount'].includes(notif.status)),
+        visitCodes: notif.broadcastRecipient?.visitIds.flatMap(
+          (id) => notificationCodes.get(id) ?? [],
+        ) ?? [visit.visitCode],
+        ...(notif.skipReason ? { skipReason: notif.skipReason } : {}),
         visitCode: visit.visitCode,
         clientName: visit.client.name,
         clientPhone: visit.client.phone,
@@ -3314,5 +3393,19 @@ export class VisitOrderService {
         message,
       };
     });
+  }
+
+  private async notificationVisitCodes(
+    rows: { broadcastRecipient?: { visitIds: number[] } | null }[],
+  ): Promise<Map<number, string>> {
+    const ids = [
+      ...new Set(rows.flatMap((row) => row.broadcastRecipient?.visitIds ?? [])),
+    ];
+    if (!ids.length) return new Map();
+    const visits = await this.prisma.visit.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: { id: true, visitCode: true },
+    });
+    return new Map(visits.map((visit) => [visit.id, visit.visitCode]));
   }
 }

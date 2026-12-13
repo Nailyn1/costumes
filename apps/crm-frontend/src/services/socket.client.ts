@@ -1,23 +1,13 @@
-import type { visitNotificationResponseDto } from "@costumes/shared";
-import type { InfiniteData } from "@tanstack/react-query";
+import {
+  BroadcastProgressEventSchema,
+  NotificationStatusUpdatedEventSchema,
+} from "@costumes/shared";
 import { io, Socket } from "socket.io-client";
 import { queryClient } from "src/app/queryClient";
 import { useAuthStore } from "src/stores/auth.store";
 
 const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL;
-interface StatusUpdatePayload {
-  notificationId: number;
-  status:
-    | "pending"
-    | "sent"
-    | "delivered"
-    | "failed"
-    | "isConfirmed"
-    | "read"
-    | "noAccount";
-  totalToday: number;
-}
 export const socket: Socket = io(SOCKET_URL, {
   autoConnect: false,
   transports: ["websocket"],
@@ -41,26 +31,16 @@ useAuthStore.subscribe((state, prevState) => {
   }
 });
 
-socket.on("notification_status_updated", (payload: StatusUpdatePayload) => {
-  queryClient.setQueriesData<InfiniteData<visitNotificationResponseDto>>(
-    { queryKey: ["notifications"] },
-    (oldData) => {
-      if (!oldData) return oldData;
+socket.on("notification_status_updated", (payload: unknown) => {
+  if (!NotificationStatusUpdatedEventSchema.safeParse(payload).success) return;
+  void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  void queryClient.invalidateQueries({ queryKey: ["broadcasts"] });
+});
 
-      return {
-        ...oldData,
-        pages: oldData.pages.map((page) => ({
-          ...page,
-          items: page.items.map((item) =>
-            item.notificationId === payload.notificationId
-              ? { ...item, status: payload.status }
-              : item,
-          ),
-          totalToday: payload.totalToday,
-        })),
-      };
-    },
-  );
+socket.on("broadcast_progress", (payload: unknown) => {
+  if (!BroadcastProgressEventSchema.safeParse(payload).success) return;
+  void queryClient.invalidateQueries({ queryKey: ["broadcasts"] });
+  void queryClient.invalidateQueries({ queryKey: ["notifications"] });
 });
 
 socket.on("disconnect", (reason) => {
@@ -70,6 +50,8 @@ socket.on("disconnect", (reason) => {
 });
 
 socket.on("connect", () => {
+  void queryClient.invalidateQueries({ queryKey: ["broadcasts"] });
+  void queryClient.invalidateQueries({ queryKey: ["notifications"] });
   if (import.meta.env.DEV) {
     console.info(`[Socket] Connected with ID: ${socket.id}`);
   }

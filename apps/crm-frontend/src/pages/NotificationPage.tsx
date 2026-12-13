@@ -6,6 +6,7 @@ import {
   Center,
   Loader,
   TextInput,
+  SegmentedControl,
 } from "@mantine/core";
 import {
   useSearchNotification,
@@ -16,7 +17,10 @@ import { InView } from "react-intersection-observer";
 import { useState } from "react";
 import { useDebouncedValue } from "@mantine/hooks";
 import { IconSearch } from "@tabler/icons-react";
-import type { searchNotificationDto } from "@costumes/shared";
+import type {
+  searchNotificationDto,
+  NotificationTypeDto,
+} from "@costumes/shared";
 
 const getTotalTodayColor = (total: number) => {
   if (total < 30) return "green";
@@ -26,6 +30,7 @@ const getTotalTodayColor = (total: number) => {
 
 export function NotificationPage() {
   const [search, setSearch] = useState("");
+  const [type, setType] = useState<NotificationTypeDto | undefined>();
   const [debouncedSearch] = useDebouncedValue(search, 500);
 
   const isSearching = debouncedSearch.trim().length >= 2;
@@ -37,13 +42,13 @@ export function NotificationPage() {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useShowNotification(!isSearching);
+  } = useShowNotification(!isSearching, type);
 
   const {
     data: searchData,
     isLoading: isSearchLoading,
     isError: isSearchError,
-  } = useSearchNotification(debouncedSearch);
+  } = useSearchNotification(debouncedSearch, type);
 
   const totalToday = pagedData?.pages[0]?.totalToday || 0;
   const color = getTotalTodayColor(totalToday);
@@ -137,6 +142,21 @@ export function NotificationPage() {
         </Group>
       </Group>
 
+      <SegmentedControl
+        value={type ?? "all"}
+        onChange={(value) =>
+          setType(
+            value === "booking_confirmation" || value === "early_pickup"
+              ? value
+              : undefined,
+          )
+        }
+        data={[
+          { value: "all", label: "Все" },
+          { value: "booking_confirmation", label: "Бронь" },
+          { value: "early_pickup", label: "Рассылка" },
+        ]}
+      />
       <TextInput
         placeholder="Поиск по имени, телефону или коду визита..."
         leftSection={<IconSearch size={18} />}

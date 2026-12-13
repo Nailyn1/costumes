@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '../prisma/generated/client';
 
 @Injectable()
 export class NotificationRepository {
@@ -44,6 +45,7 @@ export class NotificationRepository {
     return this.prisma.notification.findUnique({
       where: { id: notificationId },
       include: {
+        broadcastRecipient: true,
         visit: {
           include: {
             client: true,
@@ -57,13 +59,24 @@ export class NotificationRepository {
   findById(notificationId: number) {
     return this.prisma.notification.findUnique({
       where: { id: notificationId },
+      include: { broadcastRecipient: true },
+    });
+  }
+
+  updateAttempt(
+    notificationId: number,
+    data: Prisma.BroadcastRecipientUpdateManyMutationInput,
+  ) {
+    return this.prisma.broadcastRecipient.updateMany({
+      where: { notificationId },
+      data,
     });
   }
 
   findWithVisit(notificationId: number) {
     return this.prisma.notification.findUnique({
       where: { id: notificationId },
-      include: { visit: true },
+      include: { visit: true, broadcastRecipient: true },
     });
   }
 

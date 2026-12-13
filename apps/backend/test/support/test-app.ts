@@ -9,6 +9,7 @@ import { AppModule } from '../../src/app.module';
 import { ApiExceptionFilter } from '../../src/common/filters/api-exception.filter';
 import { ZodValidationPipe } from '../../src/common/pipes/zod-validation.pipe';
 import { NotificationProcessor } from '../../src/notification/notification.processor';
+import { BroadcastProcessor } from '../../src/broadcast/broadcast.processor';
 import { WhatsappProvider } from '../../src/notification/whatsapp.provider';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { REDIS_CLIENT } from '../../src/redis/redis.constants';
@@ -20,6 +21,7 @@ export interface TestApp {
   redis: Redis;
   /** Заглушка очереди `notifications`: jobs не уходят в Redis и не обрабатываются. */
   notificationQueue: { add: jest.Mock };
+  broadcastQueue: { add: jest.Mock };
   whatsapp: {
     sendMessage: jest.Mock;
     getStateInstance: jest.Mock;
@@ -55,6 +57,7 @@ export async function createTestApp(): Promise<TestApp> {
   await redis.flushdb();
 
   const notificationQueue = { add: jest.fn().mockResolvedValue({}) };
+  const broadcastQueue = { add: jest.fn().mockResolvedValue({}) };
   const whatsapp = {
     sendMessage: jest.fn(),
     checkWhatsapp: jest.fn().mockResolvedValue(true),
@@ -97,6 +100,10 @@ export async function createTestApp(): Promise<TestApp> {
     .useValue(notificationQueue)
     .overrideProvider(NotificationProcessor)
     .useValue({})
+    .overrideProvider(getQueueToken('broadcasts'))
+    .useValue(broadcastQueue)
+    .overrideProvider(BroadcastProcessor)
+    .useValue({})
     .overrideProvider(WhatsappProvider)
     .useValue(whatsapp)
     .overrideProvider(S3StorageService)
@@ -132,6 +139,7 @@ export async function createTestApp(): Promise<TestApp> {
     prisma,
     redis,
     notificationQueue,
+    broadcastQueue,
     whatsapp,
     s3,
     user,

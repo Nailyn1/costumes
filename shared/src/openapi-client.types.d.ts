@@ -6,6 +6,172 @@ export namespace Schemas {
     user: { login: string; name: string } & Record<string, unknown>;
   } & Record<string, unknown>;
   export type Auth_RefreshSuccessResponse = { accessToken: string } & Record<string, unknown>;
+  /**
+   * Состояние запроса, необходимое для восстановления без слепой повторной отправки.
+   */
+  export type Broadcasts_BroadcastAttemptStatus = "pending" | "sending" | "resolved" | "uncertain";
+  export type Broadcasts_PositiveId = number;
+  export type Costumes_VisitCode = string;
+  export type Visits_TimeString = string;
+  export type Clients_ClientName = string;
+  export type Clients_PhoneString = string;
+  export type Costumes_InventoryCode = string;
+  /**
+   * Кто сейчас держит костюм, нужный для выдачи (заказ `issued` из другого визита).
+   */
+  export type Visits_IssueSheetHeldBy = {
+    visitId: number;
+    visitCode: Costumes_VisitCode;
+    clientName: Clients_ClientName;
+    clientPhone: Clients_PhoneString;
+    endDateTime: string;
+    returnTimeUntil: Visits_TimeString;
+    /**
+     * Дата возврата держателя уже прошла относительно сегодняшнего дня.
+     */
+    overdue: boolean;
+    /**
+     * Держатель вернёт костюм позже, чем его нужно выдать.
+     */
+    conflict: boolean;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastCandidate = {
+    visitId: Broadcasts_PositiveId;
+    visitCode: Costumes_VisitCode;
+    issueTimeFrom: Visits_TimeString;
+    issueTimeTo: Visits_TimeString;
+    client: { id: Broadcasts_PositiveId; name: Clients_ClientName; phone: Clients_PhoneString } & Record<
+      string,
+      unknown
+    >;
+    children: Array<string>;
+    costumes: Array<
+      {
+        costumeId: Broadcasts_PositiveId;
+        inventoryCode: Costumes_InventoryCode;
+        name: string;
+        heldBy?: Visits_IssueSheetHeldBy;
+      } & Record<string, unknown>
+    >;
+    /**
+     * Прежняя доставка достаточна, ответа не требуется.
+     */
+    hasPreviousDelivery: boolean;
+    noWhatsapp: boolean;
+    alreadySent: boolean;
+    hasHeldCostume: boolean;
+    selectable: boolean;
+    defaultSelected: boolean;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastCandidatesResponse = {
+    date: string;
+    items: Array<Broadcasts_BroadcastCandidate>;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastEstimate = {
+    remainingMessages: number;
+    minSeconds: number;
+    maxSeconds: number;
+    expectedSeconds: number;
+    /**
+     * false до появления замеров; UI уточняет «плюс время отправки».
+     */
+    includesSendTime: boolean;
+    /**
+     * На паузе отсутствует.
+     */
+    etaAt?: string;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastPauseReason = "whatsapp_offline" | "send_errors" | "manual" | "uncertain_delivery";
+  export type Broadcasts_BroadcastPreviewRecipient = {
+    clientId: Broadcasts_PositiveId;
+    clientName: Clients_ClientName;
+    visitIds: Array<Broadcasts_PositiveId>;
+    visitCodes: Array<Costumes_VisitCode>;
+    variantIndex: number;
+    message: string;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastPreviewResponse = {
+    date: string;
+    visitCount: number;
+    messageCount: number;
+    recipients: Array<Broadcasts_BroadcastPreviewRecipient>;
+    estimate: Broadcasts_BroadcastEstimate;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastStatus = "running" | "paused" | "stopped" | "finished";
+  /**
+   * Снимок статичного шаблона, выбранного сервером при запуске рассылки.
+   */
+  export type Broadcasts_MessageTemplate = string;
+  /**
+   * Ровно четыре варианта, первый основной. Порядок определяет чередование.
+   */
+  export type Broadcasts_BroadcastTemplates = { variants: Array<Broadcasts_MessageTemplate> } & Record<string, unknown>;
+  export type Visits_NotificationStatus =
+    | "pending"
+    | "sent"
+    | "delivered"
+    | "failed"
+    | "read"
+    | "isConfirmed"
+    | "noAccount"
+    | "skipped";
+  export type Visits_NotificationSkipReason = "visit_not_reserved" | "stopped";
+  export type Broadcasts_BroadcastRecipientProgress = {
+    clientId: Broadcasts_PositiveId;
+    clientName: Clients_ClientName;
+    phone: Clients_PhoneString;
+    visitIds: Array<Broadcasts_PositiveId>;
+    visitCodes: Array<Costumes_VisitCode>;
+    notificationId: Broadcasts_PositiveId;
+    status: Visits_NotificationStatus;
+    skipReason?: Visits_NotificationSkipReason;
+    attemptStatus: Broadcasts_BroadcastAttemptStatus;
+    errorText?: string;
+  } & Record<string, unknown>;
+  export type Broadcasts_BroadcastProgress = {
+    id: Broadcasts_PositiveId;
+    date: string;
+    status: Broadcasts_BroadcastStatus;
+    pausedReason?: Broadcasts_BroadcastPauseReason;
+    createdByUserId: Broadcasts_PositiveId;
+    createdAt: string;
+    startedAt: string;
+    finishedAt?: string;
+    templates: Broadcasts_BroadcastTemplates;
+    closingTime: Visits_TimeString;
+    total: number;
+    /**
+     * sent + delivered + read + isConfirmed.
+     */
+    sent: number;
+    skipped: number;
+    failed: number;
+    pending: number;
+    noAccount: number;
+    /**
+     * Неопределённые исходы выделены из pending, не включаются в него повторно.
+     */
+    uncertain: number;
+    estimate: Broadcasts_BroadcastEstimate;
+    recipients: Array<Broadcasts_BroadcastRecipientProgress>;
+  } & Record<string, unknown>;
+  /**
+   * Payload события broadcast_progress; после reconnect состояние перечитывается через HTTP.
+   */
+  export type Broadcasts_BroadcastProgressEvent = { broadcast: Broadcasts_BroadcastProgress } & Record<string, unknown>;
+  export type Broadcasts_BroadcastRequest = {
+    date: string;
+    visitIds: Array<Broadcasts_PositiveId>;
+    closingTime: Visits_TimeString;
+  } & Record<string, unknown>;
+  /**
+   * Payload существующего notification_status_updated, totalToday приходит не во всех событиях.
+   */
+  export type Broadcasts_NotificationStatusUpdatedEvent = {
+    notificationId: Broadcasts_PositiveId;
+    status: Visits_NotificationStatus;
+    totalToday?: number;
+  } & Record<string, unknown>;
   export type Children_Child = { childId: number; name: string } & Record<string, unknown>;
   export type Children_ChildName = string;
   export type Children_ChildResponse = { childId: number; name: Children_ChildName; clientId: number } & Record<
@@ -15,8 +181,6 @@ export namespace Schemas {
   export type Children_ChildUpdateResponse = { childId: number; name: Children_ChildName } & Record<string, unknown>;
   export type Children_CreateChildRequest = { clientId: number; name: Children_ChildName } & Record<string, unknown>;
   export type Children_UpdateChildRequest = Partial<{ name: Children_ChildName }> & Record<string, unknown>;
-  export type Clients_ClientName = string;
-  export type Clients_PhoneString = string;
   export type Clients_Client = {
     clientId: number;
     name: Clients_ClientName;
@@ -46,9 +210,7 @@ export namespace Schemas {
     prepaymentAmount: number;
     finalPayment?: number;
   } & Record<string, unknown>;
-  export type Costumes_VisitCode = string;
   export type Visits_VisitStatus = "reserved" | "issued" | "completed" | "cancelled";
-  export type Visits_TimeString = string;
   export type Clients_ClientVisitHistory = {
     visitId: number;
     visitCode: Costumes_VisitCode;
@@ -98,7 +260,6 @@ export namespace Schemas {
     issueTimeFrom: Visits_TimeString;
     returnTimeUntil: Visits_TimeString;
   } & Record<string, unknown>;
-  export type Costumes_InventoryCode = string;
   /**
    * Краткая ссылка на категорию в ответах по костюму.
    */
@@ -354,9 +515,20 @@ export namespace Schemas {
     limit: number;
     hasMore: boolean;
   } & Record<string, unknown>;
+  export type Visits_NotificationType = "booking_confirmation" | "early_pickup";
   export type Visits_NotificationItem = {
     notificationId: number;
-    status: "pending" | "sent" | "delivered" | "failed" | "isConfirmed" | "read" | "noAccount";
+    status: Visits_NotificationStatus;
+    type?: Visits_NotificationType;
+    skipReason?: Visits_NotificationSkipReason;
+    /**
+     * Все коды объединённого приглашения; visitCode сохраняется для совместимости.
+     */
+    visitCodes?: Array<Costumes_VisitCode>;
+    /**
+     * Сервер запрещает повтор для skipped, отправляемых и неопределённых попыток.
+     */
+    canResend?: boolean;
     visitCode: Costumes_VisitCode;
     clientName: Clients_ClientName;
     clientPhone: Clients_PhoneString;
@@ -398,25 +570,6 @@ export namespace Schemas {
     page: number;
     limit: number;
     hasMore: boolean;
-  } & Record<string, unknown>;
-  /**
-   * Кто сейчас держит костюм, нужный для выдачи (заказ `issued` из другого визита).
-   */
-  export type Visits_IssueSheetHeldBy = {
-    visitId: number;
-    visitCode: Costumes_VisitCode;
-    clientName: Clients_ClientName;
-    clientPhone: Clients_PhoneString;
-    endDateTime: string;
-    returnTimeUntil: Visits_TimeString;
-    /**
-     * Дата возврата держателя уже прошла относительно сегодняшнего дня.
-     */
-    overdue: boolean;
-    /**
-     * Держатель вернёт костюм позже, чем его нужно выдать.
-     */
-    conflict: boolean;
   } & Record<string, unknown>;
   export type Visits_TagStatus = "written" | "not_written" | "not_required";
   export type Visits_IssueSheetOrder = {
@@ -520,7 +673,7 @@ export namespace Schemas {
   export type Visits_Notification = {
     id: number;
     type: string;
-    status: "pending" | "sent" | "delivered" | "failed" | "read";
+    status: Visits_NotificationStatus;
     createdAt: string;
   } & Record<string, unknown>;
   export type Visits_VisitHistoryOrderSnapshot = {
@@ -991,6 +1144,86 @@ export namespace Endpoints {
     };
     responses: { 201: Schemas.Auth_RefreshSuccessResponse; default: Schemas.Common_Error };
   };
+  export type post_BroadcastOperation_create = {
+    method: "POST";
+    path: "/broadcasts";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      body: Schemas.Broadcasts_BroadcastRequest;
+    };
+    responses: { 201: Schemas.Broadcasts_BroadcastProgress; default: Schemas.Common_Error };
+  };
+  export type get_BroadcastOperation_active = {
+    method: "GET";
+    path: "/broadcasts/active";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      query: { date: string };
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastProgress | null; default: Schemas.Common_Error };
+  };
+  export type get_BroadcastOperation_candidates = {
+    method: "GET";
+    path: "/broadcasts/early-pickup/candidates";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      query: { date: string };
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastCandidatesResponse; default: Schemas.Common_Error };
+  };
+  export type post_BroadcastOperation_preview = {
+    method: "POST";
+    path: "/broadcasts/early-pickup/preview";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      body: Schemas.Broadcasts_BroadcastRequest;
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastPreviewResponse; default: Schemas.Common_Error };
+  };
+  export type get_BroadcastOperation_get = {
+    method: "GET";
+    path: "/broadcasts/{id}";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      path: { id: Schemas.Broadcasts_PositiveId };
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastProgress; default: Schemas.Common_Error };
+  };
+  export type post_BroadcastOperation_pause = {
+    method: "POST";
+    path: "/broadcasts/{id}/pause";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      path: { id: Schemas.Broadcasts_PositiveId };
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastProgress; default: Schemas.Common_Error };
+  };
+  export type post_BroadcastOperation_resume = {
+    method: "POST";
+    path: "/broadcasts/{id}/resume";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      path: { id: Schemas.Broadcasts_PositiveId };
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastProgress; default: Schemas.Common_Error };
+  };
+  export type post_BroadcastOperation_stop = {
+    method: "POST";
+    path: "/broadcasts/{id}/stop";
+    requestFormat: "json";
+    responseFormat: "json";
+    parameters: {
+      path: { id: Schemas.Broadcasts_PositiveId };
+    };
+    responses: { 200: Schemas.Broadcasts_BroadcastProgress; default: Schemas.Common_Error };
+  };
   export type post_ChildOperations_create = {
     method: "POST";
     path: "/children";
@@ -1375,7 +1608,7 @@ export namespace Endpoints {
     requestFormat: "json";
     responseFormat: "json";
     parameters: {
-      query?: Partial<{ page: number; limit: number }>;
+      query?: Partial<{ page: number; limit: number; type: Schemas.Visits_NotificationType }>;
     };
     responses: { 200: Schemas.Visits_GetNotificationResponse; default: Schemas.Common_Error };
   };
@@ -1385,7 +1618,7 @@ export namespace Endpoints {
     requestFormat: "json";
     responseFormat: "json";
     parameters: {
-      query: { q: string };
+      query: { q: string; type?: Schemas.Visits_NotificationType };
     };
     responses: { 200: Array<Schemas.Visits_NotificationItem>; default: Schemas.Common_Error };
   };
@@ -1639,6 +1872,11 @@ export type EndpointByMethod = {
     "/auth/login": Endpoints.post_AuthOperations_login;
     "/auth/logout": Endpoints.post_AuthOperations_logout;
     "/auth/refresh": Endpoints.post_AuthOperations_refresh;
+    "/broadcasts": Endpoints.post_BroadcastOperation_create;
+    "/broadcasts/early-pickup/preview": Endpoints.post_BroadcastOperation_preview;
+    "/broadcasts/{id}/pause": Endpoints.post_BroadcastOperation_pause;
+    "/broadcasts/{id}/resume": Endpoints.post_BroadcastOperation_resume;
+    "/broadcasts/{id}/stop": Endpoints.post_BroadcastOperation_stop;
     "/children": Endpoints.post_ChildOperations_create;
     "/clients": Endpoints.post_ClientOperations_create;
     "/clients/{clientId}/blacklist": Endpoints.post_ClientOperations_addClientInBlackList;
@@ -1657,23 +1895,10 @@ export type EndpointByMethod = {
     "/visits/{visitId}/settlement": Endpoints.post_VisitOperation_settle;
     "/visits/{visitId}/unissue": Endpoints.post_VisitOperation_unissue;
   };
-  patch: {
-    "/children/{childId}": Endpoints.patch_ChildOperations_update;
-    "/clients/{clientId}": Endpoints.patch_ClientOperations_update;
-    "/costume-categories/{categoryId}": Endpoints.patch_CostumeCategoryOperations_update;
-    "/costumes/{costumeId}": Endpoints.patch_CostumeOperations_update;
-    "/costumes/{costumeId}/photos/order": Endpoints.patch_CostumePhotoOperations_reorder;
-    "/visits/{visitId}": Endpoints.patch_VisitOperation_updateReserved;
-  };
-  delete: {
-    "/children/{childId}": Endpoints.delete_ChildOperations_delete;
-    "/clients/{clientId}": Endpoints.delete_ClientOperations_delete;
-    "/clients/{clientId}/blacklist": Endpoints.delete_ClientOperations_removeClientFromBlackList;
-    "/costume-categories/{categoryId}": Endpoints.delete_CostumeCategoryOperations_delete;
-    "/costumes/{costumeId}": Endpoints.delete_CostumeOperations_delete;
-    "/costumes/{costumeId}/photos/{photoId}": Endpoints.delete_CostumePhotoOperations_delete;
-  };
   get: {
+    "/broadcasts/active": Endpoints.get_BroadcastOperation_active;
+    "/broadcasts/early-pickup/candidates": Endpoints.get_BroadcastOperation_candidates;
+    "/broadcasts/{id}": Endpoints.get_BroadcastOperation_get;
     "/clients/detail/{clientId}": Endpoints.get_ClientOperations_getClientDetail;
     "/clients/list": Endpoints.get_ClientOperations_getClientList;
     "/clients/search": Endpoints.get_ClientOperations_search;
@@ -1702,13 +1927,29 @@ export type EndpointByMethod = {
     "/visits/{visitId}/for-return": Endpoints.get_VisitOperation_getForReturn;
     "/visits/{visitId}/history": Endpoints.get_VisitOperation_getHistory;
   };
+  patch: {
+    "/children/{childId}": Endpoints.patch_ChildOperations_update;
+    "/clients/{clientId}": Endpoints.patch_ClientOperations_update;
+    "/costume-categories/{categoryId}": Endpoints.patch_CostumeCategoryOperations_update;
+    "/costumes/{costumeId}": Endpoints.patch_CostumeOperations_update;
+    "/costumes/{costumeId}/photos/order": Endpoints.patch_CostumePhotoOperations_reorder;
+    "/visits/{visitId}": Endpoints.patch_VisitOperation_updateReserved;
+  };
+  delete: {
+    "/children/{childId}": Endpoints.delete_ChildOperations_delete;
+    "/clients/{clientId}": Endpoints.delete_ClientOperations_delete;
+    "/clients/{clientId}/blacklist": Endpoints.delete_ClientOperations_removeClientFromBlackList;
+    "/costume-categories/{categoryId}": Endpoints.delete_CostumeCategoryOperations_delete;
+    "/costumes/{costumeId}": Endpoints.delete_CostumeOperations_delete;
+    "/costumes/{costumeId}/photos/{photoId}": Endpoints.delete_CostumePhotoOperations_delete;
+  };
 };
 
 // </EndpointByMethod>
 
 // <EndpointByMethod.Shorthands>
 export type PostEndpoints = EndpointByMethod["post"];
+export type GetEndpoints = EndpointByMethod["get"];
 export type PatchEndpoints = EndpointByMethod["patch"];
 export type DeleteEndpoints = EndpointByMethod["delete"];
-export type GetEndpoints = EndpointByMethod["get"];
 // </EndpointByMethod.Shorthands>

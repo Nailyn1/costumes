@@ -1,9 +1,14 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  forwardRef,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationStatus, Prisma } from '../prisma/generated/client';
 import { Queue, UnrecoverableError } from 'bullmq';
-import { WhatsappProvider } from './whatsapp.provider';
+import { WhatsappProvider, WhatsappSendError } from './whatsapp.provider';
 import { REDIS_CLIENT } from '../redis/redis.constants';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
@@ -30,6 +35,7 @@ export type VisitWithDetails = Prisma.VisitGetPayload<{
 }>;
 
 const STATUS_PRIORITY: Record<string, number> = {
+  skipped: 0,
   failed: 0,
   pending: 1,
   sent: 2,
@@ -119,6 +125,7 @@ export class NotificationService {
   async processWhatsAppSending(
     notificationId: number,
     loggerOverride?: Logger,
+    textOverride?: string,
   ) {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
@@ -138,6 +145,23 @@ export class NotificationService {
     }
 
     const { visit } = notification;
+    if (notification.type === 'early_pickup') {
+      if (notification.status !== 'pending') return;
+      if (
+        textOverride === undefined &&
+        notification.broadcastRecipient &&
+        ['sending', 'uncertain'].includes(
+          notification.broadcastRecipient.attemptStatus,
+        )
+      )
+        throw new BadRequestException(
+          'Результат отправки не подтверждён; повтор запрещён',
+        );
+    }
+    if (notification.status === 'skipped')
+      throw new BadRequestException(
+        'Пропущенное сообщение нельзя переотправить',
+      );
     const visitCode = visit.visitCode;
     if (notification.status === 'noAccount') return;
 
@@ -162,8 +186,20 @@ export class NotificationService {
       throw new Error('Не удалось проверить наличие WhatsApp');
     }
 
+    let transmissionStarted = false;
     try {
-      const message = buildVisitMessage(notification.visit);
+      const message =
+        textOverride ??
+        (notification.type === 'early_pickup'
+          ? notification.messageText
+          : buildVisitMessage(notification.visit));
+      if (!message)
+        throw new BadRequestException('Текст приглашения не сохранён');
+      if (notification.type === 'early_pickup')
+        await this.prisma.notification.update({
+          where: { id: notificationId },
+          data: { messageText: message },
+        });
 
       const rawPhone = notification.visit.client.phone;
 
@@ -172,6 +208,12 @@ export class NotificationService {
         'Attempting to send WhatsApp message',
       );
 
+      if (notification.type === 'early_pickup')
+        await this.notificationRepository.updateAttempt(notificationId, {
+          attemptStatus: 'sending',
+          attemptStartedAt: new Date(),
+        });
+      transmissionStarted = true;
       const externalId = await this.whatsappProvider.sendMessage(
         rawPhone,
         message,
@@ -186,6 +228,13 @@ export class NotificationService {
         },
       });
 
+      if (notification.type === 'early_pickup')
+        await this.notificationRepository.updateAttempt(notificationId, {
+          attemptStatus: 'resolved',
+          attemptFinishedAt: new Date(),
+          errorText: null,
+        });
+
       this.notificationGateway.emitNotificationStatusUpdate(
         {
           notificationId,
@@ -199,6 +248,18 @@ export class NotificationService {
         'Notification successfully sent and status updated',
       );
     } catch (error) {
+      if (notification.type === 'early_pickup') {
+        const uncertain =
+          transmissionStarted &&
+          (!(error instanceof WhatsappSendError) || error.uncertain);
+        await this.notificationRepository.updateAttempt(notificationId, {
+          attemptStatus: uncertain ? 'uncertain' : 'resolved',
+          attemptFinishedAt: new Date(),
+          errorText: uncertain
+            ? 'Результат отправки не подтверждён'
+            : 'Не удалось отправить сообщение',
+        });
+      }
       l.error(
         {
           err: error,
@@ -243,6 +304,29 @@ export class NotificationService {
       throw new Error(`Notification ${notificationId} not found`);
     }
 
+    if (notification.status === 'skipped')
+      throw new BadRequestException(
+        'Пропущенное сообщение нельзя переотправить',
+      );
+    if (
+      notification.broadcastRecipient &&
+      ['sending', 'uncertain'].includes(
+        notification.broadcastRecipient.attemptStatus,
+      )
+    )
+      throw new BadRequestException(
+        'Результат отправки требует проверки; повторная отправка запрещена',
+      );
+    if (
+      notification.type === 'early_pickup' &&
+      !['failed', 'noAccount'].includes(notification.status)
+    )
+      throw new BadRequestException(
+        'Повторная отправка доступна только для ошибок приглашения',
+      );
+    if (notification.type === 'early_pickup' && !notification.messageText)
+      throw new BadRequestException('Текст приглашения не сохранён');
+
     const jobId = `notification-${notificationId}`;
     const existingJob = await this.notificationsQueue.getJob(jobId);
 
@@ -286,6 +370,29 @@ export class NotificationService {
       throw new Error(`Notification or related visit not found`);
     }
 
+    if (notification.status === 'skipped')
+      throw new BadRequestException(
+        'Пропущенное сообщение нельзя переотправить',
+      );
+    if (
+      notification.broadcastRecipient &&
+      ['sending', 'uncertain'].includes(
+        notification.broadcastRecipient.attemptStatus,
+      )
+    )
+      throw new BadRequestException(
+        'Результат отправки требует проверки; повторная отправка запрещена',
+      );
+    if (
+      notification.type === 'early_pickup' &&
+      !['failed', 'noAccount'].includes(notification.status)
+    )
+      throw new BadRequestException(
+        'Повторная отправка доступна только для ошибок приглашения',
+      );
+    if (notification.type === 'early_pickup' && !notification.messageText)
+      throw new BadRequestException('Текст приглашения не сохранён');
+
     const clientId = notification.visit.clientId;
 
     await this.notificationRepository.updateClientPhoneAndQueueResend(
@@ -315,6 +422,10 @@ export class NotificationService {
     logger.info('Successfully queued new job for resend after phone update');
 
     return { success: true };
+  }
+
+  async sendText(notificationId: number, text: string, logger?: Logger) {
+    return this.processWhatsAppSending(notificationId, logger, text);
   }
 
   async changeOutgoingStatus(

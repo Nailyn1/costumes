@@ -9,6 +9,15 @@ import type {
 import { get_VisitOperation_getIssueSheet as getIssueSheetEndpoint } from "./openapi-client.js";
 import { z } from "zod";
 
+export const NotificationStatusSchema = schemas.Visits_NotificationStatus;
+export type NotificationStatusDto = z.infer<typeof NotificationStatusSchema>;
+export const NotificationTypeSchema = schemas.Visits_NotificationType;
+export type NotificationTypeDto = z.infer<typeof NotificationTypeSchema>;
+export const NotificationSkipReasonSchema = schemas.Visits_NotificationSkipReason;
+export type NotificationSkipReasonDto = z.infer<
+  typeof NotificationSkipReasonSchema
+>;
+
 export type CreateVisitRequestDto = z.infer<
   typeof schemas.Visits_CreateVisitRequest
 >;

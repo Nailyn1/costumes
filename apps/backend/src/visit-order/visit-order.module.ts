@@ -18,5 +18,6 @@ import { NotificationModule } from '../notification/notification.module';
     IssueSheetRepository,
     IssueSheetService,
   ],
+  exports: [IssueSheetRepository],
 })
 export class VisitOrderModule {}

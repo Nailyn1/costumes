@@ -49,6 +49,7 @@ const statusLabels: Record<string, string> = {
   isConfirmed: "Подтверждено",
   read: "Прочитано",
   noAccount: "Нет WhatsApp",
+  skipped: "Пропущено",
 };
 
 const phoneSchema = z
@@ -79,7 +80,9 @@ export function NotificationCard({
     const result = phoneSchema.safeParse(cleanPhone);
 
     if (!result.success) {
-      setPhoneError(result.error.issues[0]?.message ?? "Неверный формат телефона");
+      setPhoneError(
+        result.error.issues[0]?.message ?? "Неверный формат телефона",
+      );
       return;
     }
 
@@ -107,34 +110,51 @@ export function NotificationCard({
               {statusLabels[item.status] || item.status}
             </Badge>
 
-            <Menu position="bottom-end" shadow="sm">
-              <Menu.Target>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  loading={isPending}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <IconDotsVertical size={18} />
-                </ActionIcon>
-              </Menu.Target>
+            {item.type && (
+              <Badge variant="outline">
+                {item.type === "early_pickup" ? "Рассылка" : "Бронь"}
+              </Badge>
+            )}
+            {item.canResend !== false &&
+              item.status !== "skipped" &&
+              (item.type !== "early_pickup" ||
+                ["failed", "noAccount"].includes(item.status)) && (
+                <Menu position="bottom-end" shadow="sm">
+                  <Menu.Target>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      loading={isPending}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <IconDotsVertical size={18} />
+                    </ActionIcon>
+                  </Menu.Target>
 
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<IconRefresh size={16} />}
-                  onClick={handleResend}
-                >
-                  Переотправить SMS
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={<IconEdit size={16} />}
-                  onClick={() => setIsModalOpened(true)}
-                >
-                  Изменить номер и отправить
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<IconRefresh size={16} />}
+                      onClick={handleResend}
+                    >
+                      Переотправить SMS
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<IconEdit size={16} />}
+                      onClick={() => setIsModalOpened(true)}
+                    >
+                      Изменить номер и отправить
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              )}
           </Group>
+          {item.skipReason && (
+            <Text size="sm" c="dimmed">
+              {item.skipReason === "stopped"
+                ? "Рассылка остановлена"
+                : "Бронь уже не актуальна"}
+            </Text>
+          )}
 
           <Divider my="sm" />
 
@@ -147,7 +167,7 @@ export function NotificationCard({
                 Визит:
               </Text>
               <Badge variant="filled" color="blue" size="lg" radius="sm">
-                #{item.visitCode}
+                #{item.visitCodes?.join(", ") ?? item.visitCode}
               </Badge>
             </Group>
             <Text size="lg" fw={600}>

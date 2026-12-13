@@ -11,6 +11,7 @@ import { S3Module } from './storage/s3.module';
 import { VisitOrderModule } from './visit-order/visit-order.module';
 import { QueueModule } from './redis/queue.module';
 import { NotificationModule } from './notification/notification.module';
+import { BroadcastModule } from './broadcast/broadcast.module';
 import { IdempotencyInterceptor } from './redis/redis.idempotency';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
@@ -39,6 +40,7 @@ import { loggerConfigFactory } from './config/logger.config';
     CostumePhotosModule,
     VisitOrderModule,
     NotificationModule,
+    BroadcastModule,
   ],
   providers: [
     {

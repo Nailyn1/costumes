@@ -176,19 +176,21 @@ export class VisitController {
   async getVisitsNotification(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number = 20,
+    @Query('type') type?: string,
   ): Promise<visitNotificationResponseDto> {
-    return await this.visitOrderService.visitNotification(page, limit);
+    return await this.visitOrderService.visitNotification(page, limit, type);
   }
 
   @Get('notification-search')
   @UseGuards(JwtAuthGuard)
   async searchNotification(
     @Query('q') q: string,
+    @Query('type') type?: string,
   ): Promise<searchNotificationDto[]> {
     if (!q || q.length < 2) {
       return [];
     }
-    return await this.visitOrderService.searchNotification(q);
+    return await this.visitOrderService.searchNotification(q, type);
   }
 
   @Get('search')

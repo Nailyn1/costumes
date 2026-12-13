@@ -27,6 +27,7 @@ model User {
   auditEvents AuditEvent[]
   costumePhotos CostumePhoto[]
   commandReceipts CommandReceipt[]
+  broadcasts Broadcast[]
 
   @@map("users")
 }
@@ -43,6 +44,7 @@ model Client {
   children  Child[]
   visits    Visit[]
   orders    Order[]
+  broadcastRecipients BroadcastRecipient[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -259,11 +261,95 @@ model Notification {
   type        String             
   status      NotificationStatus @default(pending)
   errorText   String?            @map("error_text")
+  broadcastId Int?              @map("broadcast_id")
+  broadcast   Broadcast?        @relation(fields: [broadcastId], references: [id])
+  broadcastRecipient BroadcastRecipient?
+  messageText String?           @db.Text @map("message_text")
+  skipReason  NotificationSkipReason? @map("skip_reason")
   
   createdAt   DateTime           @default(now()) @map("created_at")
   updatedAt   DateTime           @updatedAt @map("updated_at")
 
+  @@index([broadcastId, status])
   @@map("notifications")
+}
+
+model Broadcast {
+  id                  Int                  @id @default(autoincrement())
+  date                DateTime             @db.Date
+  status              BroadcastStatus      @default(running)
+  pausedReason        BroadcastPauseReason? @map("paused_reason")
+  createdByUserId     Int                  @map("created_by_user_id")
+  createdByUser       User                 @relation(fields: [createdByUserId], references: [id])
+  // Снимок четырёх шаблонов; структура BroadcastTemplates из shared.
+  templates           Json
+  closingTime         String               @map("closing_time")
+  stepSequence        Int                  @default(0) @map("step_sequence")
+  consecutiveErrors   Int                  @default(0) @map("consecutive_errors")
+  nextStepAt          DateTime?            @map("next_step_at")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  startedAt           DateTime             @default(now()) @map("started_at")
+  finishedAt          DateTime?            @map("finished_at")
+  deletedAt           DateTime?            @map("deleted_at")
+  recipients          BroadcastRecipient[]
+  notifications       Notification[]
+
+  @@unique([date], map: "broadcasts_active_date_key", where: raw("deleted_at IS NULL AND status IN ('running', 'paused')"))
+  @@index([status, nextStepAt])
+  @@index([createdByUserId])
+  @@map("broadcasts")
+}
+
+model BroadcastRecipient {
+  id                  Int                    @id @default(autoincrement())
+  broadcastId         Int                    @map("broadcast_id")
+  broadcast           Broadcast              @relation(fields: [broadcastId], references: [id])
+  clientId            Int                    @map("client_id")
+  client              Client                 @relation(fields: [clientId], references: [id])
+  visitIds            Int[]                  @map("visit_ids")
+  sortOrder           Int                    @map("sort_order")
+  variantIndex        Int                    @map("variant_index")
+  notificationId      Int                    @unique @map("notification_id")
+  notification        Notification           @relation(fields: [notificationId], references: [id])
+  attemptStatus       BroadcastAttemptStatus @default(pending) @map("attempt_status")
+  attemptStartedAt    DateTime?              @map("attempt_started_at")
+  attemptFinishedAt   DateTime?              @map("attempt_finished_at")
+  errorText           String?                @map("error_text")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  deletedAt           DateTime?              @map("deleted_at")
+
+  @@unique([broadcastId, clientId])
+  @@unique([broadcastId, sortOrder])
+  @@index([clientId])
+  @@map("broadcast_recipients")
+}
+
+enum BroadcastStatus {
+  running
+  paused
+  stopped
+  finished
+}
+
+enum BroadcastPauseReason {
+  whatsapp_offline
+  send_errors
+  manual
+  uncertain_delivery
+}
+
+enum BroadcastAttemptStatus {
+  pending
+  sending
+  resolved
+  uncertain
+}
+
+enum NotificationSkipReason {
+  visit_not_reserved
+  stopped
 }
 
 enum NotificationStatus {
@@ -274,6 +360,7 @@ enum NotificationStatus {
   failed    
   isConfirmed
   noAccount
+  skipped
 }
 
 enum DepositType {

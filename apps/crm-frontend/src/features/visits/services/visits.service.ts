@@ -4,6 +4,7 @@ import {
   type visitCompleteReturnRequestDto,
   type VisitIssueRequestDto,
   type VisitSettlementRequestDto,
+  type NotificationTypeDto,
 } from "@costumes/shared";
 import { apiClient } from "src/services/apiClient";
 
@@ -32,7 +33,9 @@ export const visitsService = {
     return apiClient.get("/visits/not_written");
   },
   markTagVisitWritten(orderId: number) {
-    return apiClient.post("/visits/{orderId}/mark-tag-written", { path: { orderId } });
+    return apiClient.post("/visits/{orderId}/mark-tag-written", {
+      path: { orderId },
+    });
   },
   getVisitsReserved(params?: GetReservedParams) {
     return apiClient.get("/visits/reserved", { query: params });
@@ -47,10 +50,16 @@ export const visitsService = {
     return apiClient.get("/visits/{visitId}/for-issue", { path: { visitId } });
   },
   cancelVisit(data: visitCancelRequestDto, visitId: number) {
-    return apiClient.post("/visits/{visitId}/cancel", { body: data, path: { visitId } });
+    return apiClient.post("/visits/{visitId}/cancel", {
+      body: data,
+      path: { visitId },
+    });
   },
   issueVisit(data: VisitIssueRequestDto, visitId: number) {
-    return apiClient.post("/visits/{visitId}/issue", { body: data, path: { visitId } });
+    return apiClient.post("/visits/{visitId}/issue", {
+      body: data,
+      path: { visitId },
+    });
   },
   returnSearchVisits(search: string) {
     return apiClient.get("/visits/return-search", { query: { q: search } });
@@ -88,13 +97,15 @@ export const visitsService = {
       body: data,
     });
   },
-  getVisitsNotification(params?: GetParams) {
+  getVisitsNotification(params?: GetParams & { type?: NotificationTypeDto }) {
     return apiClient.get("/visits/notification", { query: params });
   },
   visitUnissue(visitId: number) {
     return apiClient.post("/visits/{visitId}/unissue", { path: { visitId } });
   },
-  searchNotification(search: string) {
-    return apiClient.get("/visits/notification-search", { query: { q: search } });
+  searchNotification(search: string, type?: NotificationTypeDto) {
+    return apiClient.get("/visits/notification-search", {
+      query: { q: search, ...(type ? { type } : {}) },
+    });
   },
 };

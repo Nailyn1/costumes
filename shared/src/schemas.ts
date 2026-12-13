@@ -1,6 +1,28 @@
 import * as generated from "./openapi-client.js";
 
 export const schemas = {
+  Broadcasts_BroadcastRequest: generated.Broadcasts_BroadcastRequest,
+  Broadcasts_BroadcastTemplates: generated.Broadcasts_BroadcastTemplates,
+  Broadcasts_BroadcastCandidate: generated.Broadcasts_BroadcastCandidate,
+  Broadcasts_BroadcastCandidatesResponse:
+    generated.Broadcasts_BroadcastCandidatesResponse,
+  Broadcasts_BroadcastEstimate: generated.Broadcasts_BroadcastEstimate,
+  Broadcasts_BroadcastPreviewRecipient:
+    generated.Broadcasts_BroadcastPreviewRecipient,
+  Broadcasts_BroadcastPreviewResponse:
+    generated.Broadcasts_BroadcastPreviewResponse,
+  Broadcasts_BroadcastRecipientProgress:
+    generated.Broadcasts_BroadcastRecipientProgress,
+  Broadcasts_BroadcastProgress: generated.Broadcasts_BroadcastProgress,
+  Broadcasts_BroadcastProgressEvent: generated.Broadcasts_BroadcastProgressEvent,
+  Broadcasts_NotificationStatusUpdatedEvent:
+    generated.Broadcasts_NotificationStatusUpdatedEvent,
+  Broadcasts_BroadcastStatus: generated.Broadcasts_BroadcastStatus,
+  Broadcasts_BroadcastPauseReason: generated.Broadcasts_BroadcastPauseReason,
+  Broadcasts_BroadcastAttemptStatus: generated.Broadcasts_BroadcastAttemptStatus,
+  Visits_NotificationStatus: generated.Visits_NotificationStatus,
+  Visits_NotificationType: generated.Visits_NotificationType,
+  Visits_NotificationSkipReason: generated.Visits_NotificationSkipReason,
   Auth_LoginRequest: generated.Auth_LoginRequest,
   Auth_LoginSuccessResponse: generated.Auth_LoginSuccessResponse,
   Auth_RefreshSuccessResponse: generated.Auth_RefreshSuccessResponse,

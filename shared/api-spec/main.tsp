@@ -8,6 +8,7 @@ import "./modules/clients.tsp";
 import "./modules/children.tsp";
 import "./modules/costumes.tsp";
 import "./modules/visits.tsp";
+import "./modules/broadcasts.tsp";
 
 using Http;
 @service(#{ title: "Costume Rental Service API" })

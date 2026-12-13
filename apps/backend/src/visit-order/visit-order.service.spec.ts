@@ -861,6 +861,7 @@ describe('VisitOrderService', () => {
     });
 
     it('filters deleted orders from notification search results', async () => {
+      prismaMock.visit.findMany.mockResolvedValue([]);
       prismaMock.notification.findMany.mockResolvedValue([]);
 
       await service.searchNotification('Алия');
@@ -868,6 +869,7 @@ describe('VisitOrderService', () => {
       expect(prismaMock.notification.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           include: {
+            broadcastRecipient: true,
             visit: {
               include: {
                 client: true,
@@ -910,6 +912,7 @@ describe('VisitOrderService', () => {
         where: { visit: { deletedAt: null } },
         orderBy: { createdAt: 'desc' },
         include: {
+          broadcastRecipient: true,
           visit: {
             include: {
               client: true,

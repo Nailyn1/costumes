@@ -17,6 +17,206 @@ export const Auth_LoginSuccessResponse = z
 export type Auth_RefreshSuccessResponse = __TypedOpenapi.Schemas.Auth_RefreshSuccessResponse;
 export const Auth_RefreshSuccessResponse = z.object({ accessToken: z.string() }).catchall(z.unknown());
 
+export type Broadcasts_BroadcastAttemptStatus = __TypedOpenapi.Schemas.Broadcasts_BroadcastAttemptStatus;
+export const Broadcasts_BroadcastAttemptStatus = z.enum(["pending", "sending", "resolved", "uncertain"]);
+
+export type Broadcasts_PositiveId = __TypedOpenapi.Schemas.Broadcasts_PositiveId;
+export const Broadcasts_PositiveId = z.number().int().min(1);
+
+export type Costumes_VisitCode = __TypedOpenapi.Schemas.Costumes_VisitCode;
+export const Costumes_VisitCode = z.string().regex(new RegExp("^\\d{4}$"));
+
+export type Visits_TimeString = __TypedOpenapi.Schemas.Visits_TimeString;
+export const Visits_TimeString = z.string().regex(new RegExp("^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$"));
+
+export type Clients_ClientName = __TypedOpenapi.Schemas.Clients_ClientName;
+export const Clients_ClientName = z.string().min(2).regex(new RegExp("^[a-zA-Zа-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ\\s-]+$"));
+
+export type Clients_PhoneString = __TypedOpenapi.Schemas.Clients_PhoneString;
+export const Clients_PhoneString = z.string().regex(new RegExp("^\\+7\\d{10}$"));
+
+export type Costumes_InventoryCode = __TypedOpenapi.Schemas.Costumes_InventoryCode;
+export const Costumes_InventoryCode = z.string().regex(new RegExp("^C-\\d{4}$"));
+
+export type Visits_IssueSheetHeldBy = __TypedOpenapi.Schemas.Visits_IssueSheetHeldBy;
+export const Visits_IssueSheetHeldBy = z
+  .object({
+    visitId: z.number().int(),
+    visitCode: Costumes_VisitCode,
+    clientName: Clients_ClientName,
+    clientPhone: Clients_PhoneString,
+    endDateTime: z.iso.date(),
+    returnTimeUntil: Visits_TimeString,
+    overdue: z.boolean(),
+    conflict: z.boolean(),
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastCandidate = __TypedOpenapi.Schemas.Broadcasts_BroadcastCandidate;
+export const Broadcasts_BroadcastCandidate = z
+  .object({
+    visitId: Broadcasts_PositiveId,
+    visitCode: Costumes_VisitCode,
+    issueTimeFrom: Visits_TimeString,
+    issueTimeTo: Visits_TimeString,
+    client: z
+      .object({ id: Broadcasts_PositiveId, name: Clients_ClientName, phone: Clients_PhoneString })
+      .catchall(z.unknown()),
+    children: z.array(z.string()),
+    costumes: z.array(
+      z
+        .object({
+          costumeId: Broadcasts_PositiveId,
+          inventoryCode: Costumes_InventoryCode,
+          name: z.string(),
+          heldBy: Visits_IssueSheetHeldBy.optional(),
+        })
+        .catchall(z.unknown()),
+    ),
+    hasPreviousDelivery: z.boolean(),
+    noWhatsapp: z.boolean(),
+    alreadySent: z.boolean(),
+    hasHeldCostume: z.boolean(),
+    selectable: z.boolean(),
+    defaultSelected: z.boolean(),
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastCandidatesResponse = __TypedOpenapi.Schemas.Broadcasts_BroadcastCandidatesResponse;
+export const Broadcasts_BroadcastCandidatesResponse = z
+  .object({ date: z.iso.date(), items: z.array(Broadcasts_BroadcastCandidate) })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastEstimate = __TypedOpenapi.Schemas.Broadcasts_BroadcastEstimate;
+export const Broadcasts_BroadcastEstimate = z
+  .object({
+    remainingMessages: z.number().int().min(0),
+    minSeconds: z.number().int().min(0),
+    maxSeconds: z.number().int().min(0),
+    expectedSeconds: z.number().int().min(0),
+    includesSendTime: z.boolean(),
+    etaAt: z.iso.datetime().optional(),
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastPauseReason = __TypedOpenapi.Schemas.Broadcasts_BroadcastPauseReason;
+export const Broadcasts_BroadcastPauseReason = z.enum([
+  "whatsapp_offline",
+  "send_errors",
+  "manual",
+  "uncertain_delivery",
+]);
+
+export type Broadcasts_BroadcastPreviewRecipient = __TypedOpenapi.Schemas.Broadcasts_BroadcastPreviewRecipient;
+export const Broadcasts_BroadcastPreviewRecipient = z
+  .object({
+    clientId: Broadcasts_PositiveId,
+    clientName: Clients_ClientName,
+    visitIds: z.array(Broadcasts_PositiveId),
+    visitCodes: z.array(Costumes_VisitCode),
+    variantIndex: z.number().int().min(0).max(3),
+    message: z.string(),
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastPreviewResponse = __TypedOpenapi.Schemas.Broadcasts_BroadcastPreviewResponse;
+export const Broadcasts_BroadcastPreviewResponse = z
+  .object({
+    date: z.iso.date(),
+    visitCount: z.number().int(),
+    messageCount: z.number().int(),
+    recipients: z.array(Broadcasts_BroadcastPreviewRecipient),
+    estimate: Broadcasts_BroadcastEstimate,
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastStatus = __TypedOpenapi.Schemas.Broadcasts_BroadcastStatus;
+export const Broadcasts_BroadcastStatus = z.enum(["running", "paused", "stopped", "finished"]);
+
+export type Broadcasts_MessageTemplate = __TypedOpenapi.Schemas.Broadcasts_MessageTemplate;
+export const Broadcasts_MessageTemplate = z.string().min(1).max(4000);
+
+export type Broadcasts_BroadcastTemplates = __TypedOpenapi.Schemas.Broadcasts_BroadcastTemplates;
+export const Broadcasts_BroadcastTemplates = z
+  .object({ variants: z.array(Broadcasts_MessageTemplate).min(4).max(4) })
+  .catchall(z.unknown());
+
+export type Visits_NotificationStatus = __TypedOpenapi.Schemas.Visits_NotificationStatus;
+export const Visits_NotificationStatus = z.enum([
+  "pending",
+  "sent",
+  "delivered",
+  "failed",
+  "read",
+  "isConfirmed",
+  "noAccount",
+  "skipped",
+]);
+
+export type Visits_NotificationSkipReason = __TypedOpenapi.Schemas.Visits_NotificationSkipReason;
+export const Visits_NotificationSkipReason = z.enum(["visit_not_reserved", "stopped"]);
+
+export type Broadcasts_BroadcastRecipientProgress = __TypedOpenapi.Schemas.Broadcasts_BroadcastRecipientProgress;
+export const Broadcasts_BroadcastRecipientProgress = z
+  .object({
+    clientId: Broadcasts_PositiveId,
+    clientName: Clients_ClientName,
+    phone: Clients_PhoneString,
+    visitIds: z.array(Broadcasts_PositiveId),
+    visitCodes: z.array(Costumes_VisitCode),
+    notificationId: Broadcasts_PositiveId,
+    status: Visits_NotificationStatus,
+    skipReason: Visits_NotificationSkipReason.optional(),
+    attemptStatus: Broadcasts_BroadcastAttemptStatus,
+    errorText: z.string().optional(),
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastProgress = __TypedOpenapi.Schemas.Broadcasts_BroadcastProgress;
+export const Broadcasts_BroadcastProgress = z
+  .object({
+    id: Broadcasts_PositiveId,
+    date: z.iso.date(),
+    status: Broadcasts_BroadcastStatus,
+    pausedReason: Broadcasts_BroadcastPauseReason.optional(),
+    createdByUserId: Broadcasts_PositiveId,
+    createdAt: z.iso.datetime(),
+    startedAt: z.iso.datetime(),
+    finishedAt: z.iso.datetime().optional(),
+    templates: Broadcasts_BroadcastTemplates,
+    closingTime: Visits_TimeString,
+    total: z.number().int(),
+    sent: z.number().int(),
+    skipped: z.number().int(),
+    failed: z.number().int(),
+    pending: z.number().int(),
+    noAccount: z.number().int(),
+    uncertain: z.number().int(),
+    estimate: Broadcasts_BroadcastEstimate,
+    recipients: z.array(Broadcasts_BroadcastRecipientProgress),
+  })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastProgressEvent = __TypedOpenapi.Schemas.Broadcasts_BroadcastProgressEvent;
+export const Broadcasts_BroadcastProgressEvent = z
+  .object({ broadcast: Broadcasts_BroadcastProgress })
+  .catchall(z.unknown());
+
+export type Broadcasts_BroadcastRequest = __TypedOpenapi.Schemas.Broadcasts_BroadcastRequest;
+export const Broadcasts_BroadcastRequest = z
+  .object({ date: z.iso.date(), visitIds: z.array(Broadcasts_PositiveId).min(1), closingTime: Visits_TimeString })
+  .catchall(z.unknown());
+
+export type Broadcasts_NotificationStatusUpdatedEvent =
+  __TypedOpenapi.Schemas.Broadcasts_NotificationStatusUpdatedEvent;
+export const Broadcasts_NotificationStatusUpdatedEvent = z
+  .object({
+    notificationId: Broadcasts_PositiveId,
+    status: Visits_NotificationStatus,
+    totalToday: z.number().int().optional(),
+  })
+  .catchall(z.unknown());
+
 export type Children_Child = __TypedOpenapi.Schemas.Children_Child;
 export const Children_Child = z.object({ childId: z.number().int(), name: z.string() }).catchall(z.unknown());
 
@@ -40,12 +240,6 @@ export const Children_CreateChildRequest = z
 
 export type Children_UpdateChildRequest = __TypedOpenapi.Schemas.Children_UpdateChildRequest;
 export const Children_UpdateChildRequest = z.object({ name: Children_ChildName }).partial().catchall(z.unknown());
-
-export type Clients_ClientName = __TypedOpenapi.Schemas.Clients_ClientName;
-export const Clients_ClientName = z.string().min(2).regex(new RegExp("^[a-zA-Zа-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ\\s-]+$"));
-
-export type Clients_PhoneString = __TypedOpenapi.Schemas.Clients_PhoneString;
-export const Clients_PhoneString = z.string().regex(new RegExp("^\\+7\\d{10}$"));
 
 export type Clients_Client = __TypedOpenapi.Schemas.Clients_Client;
 export const Clients_Client = z
@@ -87,14 +281,8 @@ export const Clients_ClientOrderHistory = z
   })
   .catchall(z.unknown());
 
-export type Costumes_VisitCode = __TypedOpenapi.Schemas.Costumes_VisitCode;
-export const Costumes_VisitCode = z.string().regex(new RegExp("^\\d{4}$"));
-
 export type Visits_VisitStatus = __TypedOpenapi.Schemas.Visits_VisitStatus;
 export const Visits_VisitStatus = z.enum(["reserved", "issued", "completed", "cancelled"]);
-
-export type Visits_TimeString = __TypedOpenapi.Schemas.Visits_TimeString;
-export const Visits_TimeString = z.string().regex(new RegExp("^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$"));
 
 export type Clients_ClientVisitHistory = __TypedOpenapi.Schemas.Clients_ClientVisitHistory;
 export const Clients_ClientVisitHistory = z
@@ -172,9 +360,6 @@ export const Costumes_AvailabilityPeriod = z
     returnTimeUntil: Visits_TimeString,
   })
   .catchall(z.unknown());
-
-export type Costumes_InventoryCode = __TypedOpenapi.Schemas.Costumes_InventoryCode;
-export const Costumes_InventoryCode = z.string().regex(new RegExp("^C-\\d{4}$"));
 
 export type Costumes_CostumeCategoryRef = __TypedOpenapi.Schemas.Costumes_CostumeCategoryRef;
 export const Costumes_CostumeCategoryRef = z
@@ -504,11 +689,18 @@ export const Visits_GetIssuedResponse = z
   })
   .catchall(z.unknown());
 
+export type Visits_NotificationType = __TypedOpenapi.Schemas.Visits_NotificationType;
+export const Visits_NotificationType = z.enum(["booking_confirmation", "early_pickup"]);
+
 export type Visits_NotificationItem = __TypedOpenapi.Schemas.Visits_NotificationItem;
 export const Visits_NotificationItem = z
   .object({
     notificationId: z.number().int(),
-    status: z.enum(["pending", "sent", "delivered", "failed", "isConfirmed", "read", "noAccount"]),
+    status: Visits_NotificationStatus,
+    type: Visits_NotificationType.optional(),
+    skipReason: Visits_NotificationSkipReason.optional(),
+    visitCodes: z.array(Costumes_VisitCode).optional(),
+    canResend: z.boolean().optional(),
     visitCode: Costumes_VisitCode,
     clientName: Clients_ClientName,
     clientPhone: Clients_PhoneString,
@@ -566,20 +758,6 @@ export const Visits_GetUnreturnedDepositsResponse = z
     page: z.number().int(),
     limit: z.number().int(),
     hasMore: z.boolean(),
-  })
-  .catchall(z.unknown());
-
-export type Visits_IssueSheetHeldBy = __TypedOpenapi.Schemas.Visits_IssueSheetHeldBy;
-export const Visits_IssueSheetHeldBy = z
-  .object({
-    visitId: z.number().int(),
-    visitCode: Costumes_VisitCode,
-    clientName: Clients_ClientName,
-    clientPhone: Clients_PhoneString,
-    endDateTime: z.iso.date(),
-    returnTimeUntil: Visits_TimeString,
-    overdue: z.boolean(),
-    conflict: z.boolean(),
   })
   .catchall(z.unknown());
 
@@ -703,12 +881,7 @@ export const Visits_NotWrittenOrdersResponse = z
 
 export type Visits_Notification = __TypedOpenapi.Schemas.Visits_Notification;
 export const Visits_Notification = z
-  .object({
-    id: z.number().int(),
-    type: z.string(),
-    status: z.enum(["pending", "sent", "delivered", "failed", "read"]),
-    createdAt: z.iso.datetime(),
-  })
+  .object({ id: z.number().int(), type: z.string(), status: Visits_NotificationStatus, createdAt: z.iso.datetime() })
   .catchall(z.unknown());
 
 export type Visits_VisitHistoryOrderSnapshot = __TypedOpenapi.Schemas.Visits_VisitHistoryOrderSnapshot;
@@ -1305,6 +1478,86 @@ export const post_AuthOperations_refresh = {
   responses: { 201: Auth_RefreshSuccessResponse, default: Common_Error },
 };
 
+export type post_BroadcastOperation_create = __TypedOpenapi.Endpoints.post_BroadcastOperation_create;
+export const post_BroadcastOperation_create = {
+  method: z.literal("POST"),
+  path: z.literal("/broadcasts"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { body: Broadcasts_BroadcastRequest },
+  responses: { 201: Broadcasts_BroadcastProgress, default: Common_Error },
+};
+
+export type get_BroadcastOperation_active = __TypedOpenapi.Endpoints.get_BroadcastOperation_active;
+export const get_BroadcastOperation_active = {
+  method: z.literal("GET"),
+  path: z.literal("/broadcasts/active"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { query: z.strictObject({ date: z.iso.date() }) },
+  responses: { 200: Broadcasts_BroadcastProgress.nullable(), default: Common_Error },
+};
+
+export type get_BroadcastOperation_candidates = __TypedOpenapi.Endpoints.get_BroadcastOperation_candidates;
+export const get_BroadcastOperation_candidates = {
+  method: z.literal("GET"),
+  path: z.literal("/broadcasts/early-pickup/candidates"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { query: z.strictObject({ date: z.iso.date() }) },
+  responses: { 200: Broadcasts_BroadcastCandidatesResponse, default: Common_Error },
+};
+
+export type post_BroadcastOperation_preview = __TypedOpenapi.Endpoints.post_BroadcastOperation_preview;
+export const post_BroadcastOperation_preview = {
+  method: z.literal("POST"),
+  path: z.literal("/broadcasts/early-pickup/preview"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { body: Broadcasts_BroadcastRequest },
+  responses: { 200: Broadcasts_BroadcastPreviewResponse, default: Common_Error },
+};
+
+export type get_BroadcastOperation_get = __TypedOpenapi.Endpoints.get_BroadcastOperation_get;
+export const get_BroadcastOperation_get = {
+  method: z.literal("GET"),
+  path: z.literal("/broadcasts/{id}"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { path: z.strictObject({ id: Broadcasts_PositiveId }) },
+  responses: { 200: Broadcasts_BroadcastProgress, default: Common_Error },
+};
+
+export type post_BroadcastOperation_pause = __TypedOpenapi.Endpoints.post_BroadcastOperation_pause;
+export const post_BroadcastOperation_pause = {
+  method: z.literal("POST"),
+  path: z.literal("/broadcasts/{id}/pause"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { path: z.strictObject({ id: Broadcasts_PositiveId }) },
+  responses: { 200: Broadcasts_BroadcastProgress, default: Common_Error },
+};
+
+export type post_BroadcastOperation_resume = __TypedOpenapi.Endpoints.post_BroadcastOperation_resume;
+export const post_BroadcastOperation_resume = {
+  method: z.literal("POST"),
+  path: z.literal("/broadcasts/{id}/resume"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { path: z.strictObject({ id: Broadcasts_PositiveId }) },
+  responses: { 200: Broadcasts_BroadcastProgress, default: Common_Error },
+};
+
+export type post_BroadcastOperation_stop = __TypedOpenapi.Endpoints.post_BroadcastOperation_stop;
+export const post_BroadcastOperation_stop = {
+  method: z.literal("POST"),
+  path: z.literal("/broadcasts/{id}/stop"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { path: z.strictObject({ id: Broadcasts_PositiveId }) },
+  responses: { 200: Broadcasts_BroadcastProgress, default: Common_Error },
+};
+
 export type post_ChildOperations_create = __TypedOpenapi.Endpoints.post_ChildOperations_create;
 export const post_ChildOperations_create = {
   method: z.literal("POST"),
@@ -1731,7 +1984,10 @@ export const get_VisitOperation_getVisitNotification = {
   requestFormat: z.literal("json"),
   responseFormat: z.literal("json"),
   parameters: {
-    query: z.strictObject({ page: z.coerce.number().int(), limit: z.coerce.number().int() }).partial().optional(),
+    query: z
+      .strictObject({ page: z.coerce.number().int(), limit: z.coerce.number().int(), type: Visits_NotificationType })
+      .partial()
+      .optional(),
   },
   responses: { 200: Visits_GetNotificationResponse, default: Common_Error },
 };
@@ -1742,7 +1998,7 @@ export const get_VisitOperation_searchNotification = {
   path: z.literal("/visits/notification-search"),
   requestFormat: z.literal("json"),
   responseFormat: z.literal("json"),
-  parameters: { query: z.strictObject({ q: z.string().min(2) }) },
+  parameters: { query: z.strictObject({ q: z.string().min(2), type: Visits_NotificationType.optional() }) },
   responses: { 200: z.array(Visits_NotificationItem), default: Common_Error },
 };
 
@@ -1992,6 +2248,11 @@ export const EndpointByMethod = {
     "/auth/login": post_AuthOperations_login,
     "/auth/logout": post_AuthOperations_logout,
     "/auth/refresh": post_AuthOperations_refresh,
+    "/broadcasts": post_BroadcastOperation_create,
+    "/broadcasts/early-pickup/preview": post_BroadcastOperation_preview,
+    "/broadcasts/{id}/pause": post_BroadcastOperation_pause,
+    "/broadcasts/{id}/resume": post_BroadcastOperation_resume,
+    "/broadcasts/{id}/stop": post_BroadcastOperation_stop,
     "/children": post_ChildOperations_create,
     "/clients": post_ClientOperations_create,
     "/clients/{clientId}/blacklist": post_ClientOperations_addClientInBlackList,
@@ -2010,23 +2271,10 @@ export const EndpointByMethod = {
     "/visits/{visitId}/settlement": post_VisitOperation_settle,
     "/visits/{visitId}/unissue": post_VisitOperation_unissue,
   },
-  patch: {
-    "/children/{childId}": patch_ChildOperations_update,
-    "/clients/{clientId}": patch_ClientOperations_update,
-    "/costume-categories/{categoryId}": patch_CostumeCategoryOperations_update,
-    "/costumes/{costumeId}": patch_CostumeOperations_update,
-    "/costumes/{costumeId}/photos/order": patch_CostumePhotoOperations_reorder,
-    "/visits/{visitId}": patch_VisitOperation_updateReserved,
-  },
-  delete: {
-    "/children/{childId}": delete_ChildOperations_delete,
-    "/clients/{clientId}": delete_ClientOperations_delete,
-    "/clients/{clientId}/blacklist": delete_ClientOperations_removeClientFromBlackList,
-    "/costume-categories/{categoryId}": delete_CostumeCategoryOperations_delete,
-    "/costumes/{costumeId}": delete_CostumeOperations_delete,
-    "/costumes/{costumeId}/photos/{photoId}": delete_CostumePhotoOperations_delete,
-  },
   get: {
+    "/broadcasts/active": get_BroadcastOperation_active,
+    "/broadcasts/early-pickup/candidates": get_BroadcastOperation_candidates,
+    "/broadcasts/{id}": get_BroadcastOperation_get,
     "/clients/detail/{clientId}": get_ClientOperations_getClientDetail,
     "/clients/list": get_ClientOperations_getClientList,
     "/clients/search": get_ClientOperations_search,
@@ -2055,6 +2303,22 @@ export const EndpointByMethod = {
     "/visits/{visitId}/for-return": get_VisitOperation_getForReturn,
     "/visits/{visitId}/history": get_VisitOperation_getHistory,
   },
+  patch: {
+    "/children/{childId}": patch_ChildOperations_update,
+    "/clients/{clientId}": patch_ClientOperations_update,
+    "/costume-categories/{categoryId}": patch_CostumeCategoryOperations_update,
+    "/costumes/{costumeId}": patch_CostumeOperations_update,
+    "/costumes/{costumeId}/photos/order": patch_CostumePhotoOperations_reorder,
+    "/visits/{visitId}": patch_VisitOperation_updateReserved,
+  },
+  delete: {
+    "/children/{childId}": delete_ChildOperations_delete,
+    "/clients/{clientId}": delete_ClientOperations_delete,
+    "/clients/{clientId}/blacklist": delete_ClientOperations_removeClientFromBlackList,
+    "/costume-categories/{categoryId}": delete_CostumeCategoryOperations_delete,
+    "/costumes/{costumeId}": delete_CostumeOperations_delete,
+    "/costumes/{costumeId}/photos/{photoId}": delete_CostumePhotoOperations_delete,
+  },
 } satisfies {
   [M in keyof __TypedOpenapi.EndpointByMethod]: { [P in keyof __TypedOpenapi.EndpointByMethod[M]]: unknown };
 };
@@ -2063,9 +2327,9 @@ export type EndpointByMethod = __TypedOpenapi.EndpointByMethod;
 
 // <EndpointByMethod.Shorthands>
 export type PostEndpoints = EndpointByMethod["post"];
+export type GetEndpoints = EndpointByMethod["get"];
 export type PatchEndpoints = EndpointByMethod["patch"];
 export type DeleteEndpoints = EndpointByMethod["delete"];
-export type GetEndpoints = EndpointByMethod["get"];
 // </EndpointByMethod.Shorthands>
 
 // <ApiClientTypes>
@@ -2102,6 +2366,9 @@ export type EndpointParameterStyles = Partial<
 export const endpointParameterStyles = {
   post: {
     "/auth/refresh": { header: { Cookie: { style: "simple", explode: false, allowReserved: false } } },
+    "/broadcasts/{id}/pause": { path: { id: { style: "simple", explode: false, allowReserved: false } } },
+    "/broadcasts/{id}/resume": { path: { id: { style: "simple", explode: false, allowReserved: false } } },
+    "/broadcasts/{id}/stop": { path: { id: { style: "simple", explode: false, allowReserved: false } } },
     "/clients/{clientId}/blacklist": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
     "/costumes/{costumeId}/photos": { path: { costumeId: { style: "simple", explode: false, allowReserved: false } } },
     "/visits": { query: { sendNotification: { style: "form", explode: false, allowReserved: false } } },
@@ -2120,34 +2387,10 @@ export const endpointParameterStyles = {
     "/visits/{visitId}/settlement": { path: { visitId: { style: "simple", explode: false, allowReserved: false } } },
     "/visits/{visitId}/unissue": { path: { visitId: { style: "simple", explode: false, allowReserved: false } } },
   },
-  patch: {
-    "/children/{childId}": { path: { childId: { style: "simple", explode: false, allowReserved: false } } },
-    "/clients/{clientId}": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
-    "/costume-categories/{categoryId}": {
-      path: { categoryId: { style: "simple", explode: false, allowReserved: false } },
-    },
-    "/costumes/{costumeId}": { path: { costumeId: { style: "simple", explode: false, allowReserved: false } } },
-    "/costumes/{costumeId}/photos/order": {
-      path: { costumeId: { style: "simple", explode: false, allowReserved: false } },
-    },
-    "/visits/{visitId}": { path: { visitId: { style: "simple", explode: false, allowReserved: false } } },
-  },
-  delete: {
-    "/children/{childId}": { path: { childId: { style: "simple", explode: false, allowReserved: false } } },
-    "/clients/{clientId}": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
-    "/clients/{clientId}/blacklist": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
-    "/costume-categories/{categoryId}": {
-      path: { categoryId: { style: "simple", explode: false, allowReserved: false } },
-    },
-    "/costumes/{costumeId}": { path: { costumeId: { style: "simple", explode: false, allowReserved: false } } },
-    "/costumes/{costumeId}/photos/{photoId}": {
-      path: {
-        costumeId: { style: "simple", explode: false, allowReserved: false },
-        photoId: { style: "simple", explode: false, allowReserved: false },
-      },
-    },
-  },
   get: {
+    "/broadcasts/active": { query: { date: { style: "form", explode: false, allowReserved: false } } },
+    "/broadcasts/early-pickup/candidates": { query: { date: { style: "form", explode: false, allowReserved: false } } },
+    "/broadcasts/{id}": { path: { id: { style: "simple", explode: false, allowReserved: false } } },
     "/clients/detail/{clientId}": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
     "/clients/list": {
       query: {
@@ -2223,9 +2466,15 @@ export const endpointParameterStyles = {
       query: {
         page: { style: "form", explode: false, allowReserved: false },
         limit: { style: "form", explode: false, allowReserved: false },
+        type: { style: "form", explode: false, allowReserved: false },
       },
     },
-    "/visits/notification-search": { query: { q: { style: "form", explode: false, allowReserved: false } } },
+    "/visits/notification-search": {
+      query: {
+        q: { style: "form", explode: false, allowReserved: false },
+        type: { style: "form", explode: false, allowReserved: false },
+      },
+    },
     "/visits/reserved": {
       query: {
         startDate: { style: "form", explode: false, allowReserved: false },
@@ -2258,6 +2507,33 @@ export const endpointParameterStyles = {
         limit: { style: "form", explode: false, allowReserved: false },
       },
       path: { visitId: { style: "simple", explode: false, allowReserved: false } },
+    },
+  },
+  patch: {
+    "/children/{childId}": { path: { childId: { style: "simple", explode: false, allowReserved: false } } },
+    "/clients/{clientId}": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
+    "/costume-categories/{categoryId}": {
+      path: { categoryId: { style: "simple", explode: false, allowReserved: false } },
+    },
+    "/costumes/{costumeId}": { path: { costumeId: { style: "simple", explode: false, allowReserved: false } } },
+    "/costumes/{costumeId}/photos/order": {
+      path: { costumeId: { style: "simple", explode: false, allowReserved: false } },
+    },
+    "/visits/{visitId}": { path: { visitId: { style: "simple", explode: false, allowReserved: false } } },
+  },
+  delete: {
+    "/children/{childId}": { path: { childId: { style: "simple", explode: false, allowReserved: false } } },
+    "/clients/{clientId}": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
+    "/clients/{clientId}/blacklist": { path: { clientId: { style: "simple", explode: false, allowReserved: false } } },
+    "/costume-categories/{categoryId}": {
+      path: { categoryId: { style: "simple", explode: false, allowReserved: false } },
+    },
+    "/costumes/{costumeId}": { path: { costumeId: { style: "simple", explode: false, allowReserved: false } } },
+    "/costumes/{costumeId}/photos/{photoId}": {
+      path: {
+        costumeId: { style: "simple", explode: false, allowReserved: false },
+        photoId: { style: "simple", explode: false, allowReserved: false },
+      },
     },
   },
 } as Partial<Record<string, Partial<Record<string, EndpointParameterStyles>>>>;
@@ -2894,6 +3170,70 @@ export class ApiClient {
   }
   // </ApiClient.post>
 
+  // <ApiClient.get>
+  get<Path extends keyof GetEndpoints, TEndpoint extends GetEndpoints[Path]>(
+    path: Path,
+    ...params: MaybeOptionalArg<
+      TEndpoint extends { parameters: infer UParams }
+        ? NotNever<InferSchemaInput<UParams>> extends true
+          ? InferSchemaInput<UParams> & {
+              overrides?: RequestInit;
+              queryOptions?: ApiQueryOptions;
+              withResponse: true;
+              throwOnStatusError?: boolean;
+              validate?: ValidateSide;
+            }
+          : {
+              overrides?: RequestInit;
+              queryOptions?: ApiQueryOptions;
+              withResponse: true;
+              throwOnStatusError?: boolean;
+              validate?: ValidateSide;
+            }
+        : {
+            overrides?: RequestInit;
+            queryOptions?: ApiQueryOptions;
+            withResponse: true;
+            throwOnStatusError?: boolean;
+            validate?: ValidateSide;
+          }
+    >
+  ): Promise<SafeApiResponse<TEndpoint>>;
+
+  get<Path extends keyof GetEndpoints, TEndpoint extends GetEndpoints[Path]>(
+    path: Path,
+    ...params: MaybeOptionalArg<
+      TEndpoint extends { parameters: infer UParams }
+        ? NotNever<InferSchemaInput<UParams>> extends true
+          ? InferSchemaInput<UParams> & {
+              overrides?: RequestInit;
+              queryOptions?: ApiQueryOptions;
+              withResponse?: false;
+              throwOnStatusError?: boolean;
+              validate?: ValidateSide;
+            }
+          : {
+              overrides?: RequestInit;
+              queryOptions?: ApiQueryOptions;
+              withResponse?: false;
+              throwOnStatusError?: boolean;
+              validate?: ValidateSide;
+            }
+        : {
+            overrides?: RequestInit;
+            queryOptions?: ApiQueryOptions;
+            withResponse?: false;
+            throwOnStatusError?: boolean;
+            validate?: ValidateSide;
+          }
+    >
+  ): Promise<InferSuccessData<TEndpoint>>;
+
+  get<Path extends keyof GetEndpoints>(path: Path, ...params: [config?: unknown]): Promise<unknown> {
+    return this.request("get", path, params[0] as never) as Promise<unknown>;
+  }
+  // </ApiClient.get>
+
   // <ApiClient.patch>
   patch<Path extends keyof PatchEndpoints, TEndpoint extends PatchEndpoints[Path]>(
     path: Path,
@@ -3021,70 +3361,6 @@ export class ApiClient {
     return this.request("delete", path, params[0] as never) as Promise<unknown>;
   }
   // </ApiClient.delete>
-
-  // <ApiClient.get>
-  get<Path extends keyof GetEndpoints, TEndpoint extends GetEndpoints[Path]>(
-    path: Path,
-    ...params: MaybeOptionalArg<
-      TEndpoint extends { parameters: infer UParams }
-        ? NotNever<InferSchemaInput<UParams>> extends true
-          ? InferSchemaInput<UParams> & {
-              overrides?: RequestInit;
-              queryOptions?: ApiQueryOptions;
-              withResponse: true;
-              throwOnStatusError?: boolean;
-              validate?: ValidateSide;
-            }
-          : {
-              overrides?: RequestInit;
-              queryOptions?: ApiQueryOptions;
-              withResponse: true;
-              throwOnStatusError?: boolean;
-              validate?: ValidateSide;
-            }
-        : {
-            overrides?: RequestInit;
-            queryOptions?: ApiQueryOptions;
-            withResponse: true;
-            throwOnStatusError?: boolean;
-            validate?: ValidateSide;
-          }
-    >
-  ): Promise<SafeApiResponse<TEndpoint>>;
-
-  get<Path extends keyof GetEndpoints, TEndpoint extends GetEndpoints[Path]>(
-    path: Path,
-    ...params: MaybeOptionalArg<
-      TEndpoint extends { parameters: infer UParams }
-        ? NotNever<InferSchemaInput<UParams>> extends true
-          ? InferSchemaInput<UParams> & {
-              overrides?: RequestInit;
-              queryOptions?: ApiQueryOptions;
-              withResponse?: false;
-              throwOnStatusError?: boolean;
-              validate?: ValidateSide;
-            }
-          : {
-              overrides?: RequestInit;
-              queryOptions?: ApiQueryOptions;
-              withResponse?: false;
-              throwOnStatusError?: boolean;
-              validate?: ValidateSide;
-            }
-        : {
-            overrides?: RequestInit;
-            queryOptions?: ApiQueryOptions;
-            withResponse?: false;
-            throwOnStatusError?: boolean;
-            validate?: ValidateSide;
-          }
-    >
-  ): Promise<InferSuccessData<TEndpoint>>;
-
-  get<Path extends keyof GetEndpoints>(path: Path, ...params: [config?: unknown]): Promise<unknown> {
-    return this.request("get", path, params[0] as never) as Promise<unknown>;
-  }
-  // </ApiClient.get>
 
   // <ApiClient.request>
   /**
