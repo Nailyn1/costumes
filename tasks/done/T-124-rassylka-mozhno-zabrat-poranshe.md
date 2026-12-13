@@ -84,6 +84,6 @@
 
 ## Результат
 
-Согласованный объём реализован и проверен владельцем на отдельном стенде. Начальный контракт и схема — `4f1088a`; окончательная реализация — ветка `feat/early-pickup-broadcast`, коммит `feat(root): complete early pickup broadcasts`.
+Согласованный объём реализован и проверен владельцем на отдельном стенде. Начальный контракт и схема — `4f1088a`; окончательная реализация — `cbce463` (`feat(root): complete early pickup broadcasts`). [Draft PR #28](https://github.com/Nailyn1/costumes/pull/28) из `feat/early-pickup-broadcast` в `main`.
 
 Основные файлы: `shared/api-spec/modules/broadcasts.tsp`, `shared/src/broadcast-message.ts`, `apps/backend/src/broadcast/`, `apps/crm-frontend/src/features/broadcast/`, изменения отправки/уведомлений и Socket.IO. Справка по запуску — [.agents/setup.md](../../.agents/setup.md), устройство — [.agents/architecture.md](../../.agents/architecture.md).
