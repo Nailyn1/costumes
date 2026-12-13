@@ -1,10 +1,12 @@
 import { schemas } from "./schemas.js";
 import type {
   get_VisitOperation_getHistory,
+  get_VisitOperation_getIssueSheet,
   get_VisitOperation_list,
   patch_VisitOperation_updateReserved,
   post_VisitOperation_addAndIssue,
 } from "./openapi-client.js";
+import { get_VisitOperation_getIssueSheet as getIssueSheetEndpoint } from "./openapi-client.js";
 import { z } from "zod";
 
 export type CreateVisitRequestDto = z.infer<
@@ -89,6 +91,11 @@ export type UpdateReservedVisitPathDto = NonNullable<
 export type VisitListQueryDto = NonNullable<
   get_VisitOperation_list["parameters"]["query"]
 >;
+export type IssueSheetQueryDto = NonNullable<
+  get_VisitOperation_getIssueSheet["parameters"]["query"]
+>;
+export const IssueSheetQuerySchema =
+  getIssueSheetEndpoint.parameters.query;
 export type VisitHistoryQueryDto = NonNullable<
   get_VisitOperation_getHistory["parameters"]["query"]
 >;
@@ -124,6 +131,16 @@ export type GetVisitSearchDto = z.infer<
 
 export type GetVisitForIssueDto = z.infer<
   typeof schemas.Visits_VisitForIssueResponse
+>;
+
+export type IssueSheetResponseDto = z.infer<
+  typeof schemas.Visits_IssueSheetResponse
+>;
+export const IssueSheetResponseSchema = schemas.Visits_IssueSheetResponse;
+export type IssueSheetVisitDto = z.infer<typeof schemas.Visits_IssueSheetVisit>;
+export type IssueSheetOrderDto = z.infer<typeof schemas.Visits_IssueSheetOrder>;
+export type IssueSheetHeldByDto = z.infer<
+  typeof schemas.Visits_IssueSheetHeldBy
 >;
 
 export type GetVisitReturnSearchDto = z.infer<

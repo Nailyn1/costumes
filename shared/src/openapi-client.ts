@@ -569,6 +569,68 @@ export const Visits_GetUnreturnedDepositsResponse = z
   })
   .catchall(z.unknown());
 
+export type Visits_IssueSheetHeldBy = __TypedOpenapi.Schemas.Visits_IssueSheetHeldBy;
+export const Visits_IssueSheetHeldBy = z
+  .object({
+    visitId: z.number().int(),
+    visitCode: Costumes_VisitCode,
+    clientName: Clients_ClientName,
+    clientPhone: Clients_PhoneString,
+    endDateTime: z.iso.date(),
+    returnTimeUntil: Visits_TimeString,
+    overdue: z.boolean(),
+    conflict: z.boolean(),
+  })
+  .catchall(z.unknown());
+
+export type Visits_TagStatus = __TypedOpenapi.Schemas.Visits_TagStatus;
+export const Visits_TagStatus = z.enum(["written", "not_written", "not_required"]);
+
+export type Visits_IssueSheetOrder = __TypedOpenapi.Schemas.Visits_IssueSheetOrder;
+export const Visits_IssueSheetOrder = z
+  .object({
+    orderId: z.number().int(),
+    costumeId: z.number().int(),
+    inventoryCode: Costumes_InventoryCode,
+    costumeName: z.string(),
+    sizeLabel: z.string().optional(),
+    heightFrom: z.number().int().optional(),
+    heightTo: z.number().int().optional(),
+    childName: Children_ChildName,
+    rentPrice: z.number().int(),
+    prepaymentAmount: z.number().int(),
+    tagStatus: Visits_TagStatus,
+    parts: z.array(Costumes_CostumePart),
+    coverThumbUrl: z.string().optional(),
+    photoCount: z.number().int().default(0),
+    heldBy: Visits_IssueSheetHeldBy.optional(),
+  })
+  .catchall(z.unknown());
+
+export type Visits_IssueSheetVisit = __TypedOpenapi.Schemas.Visits_IssueSheetVisit;
+export const Visits_IssueSheetVisit = z
+  .object({
+    visitId: z.number().int(),
+    visitCode: Costumes_VisitCode,
+    client: z.object({ name: Clients_ClientName, phone: Clients_PhoneString }).catchall(z.unknown()),
+    startDateTime: z.iso.date(),
+    endDateTime: z.iso.date(),
+    issueTimeFrom: Visits_TimeString,
+    issueTimeTo: Visits_TimeString,
+    returnTimeUntil: Visits_TimeString,
+    notes: z.string(),
+    totalRentPrice: z.number().int(),
+    totalPrepayment: z.number().int(),
+    remainingToPay: z.number().int(),
+    orders: z.array(Visits_IssueSheetOrder),
+  })
+  .catchall(z.unknown());
+
+export type Visits_IssueSheetResponse = __TypedOpenapi.Schemas.Visits_IssueSheetResponse;
+export const Visits_IssueSheetResponse = z
+  .object({ startDate: z.iso.date(), endDate: z.iso.date(), visits: z.array(Visits_IssueSheetVisit) })
+  .catchall(z.unknown());
+
 export type Visits_IssueVisitRequest = __TypedOpenapi.Schemas.Visits_IssueVisitRequest;
 export const Visits_IssueVisitRequest = z
   .object({
@@ -648,9 +710,6 @@ export const Visits_Notification = z
     createdAt: z.iso.datetime(),
   })
   .catchall(z.unknown());
-
-export type Visits_TagStatus = __TypedOpenapi.Schemas.Visits_TagStatus;
-export const Visits_TagStatus = z.enum(["written", "not_written", "not_required"]);
 
 export type Visits_VisitHistoryOrderSnapshot = __TypedOpenapi.Schemas.Visits_VisitHistoryOrderSnapshot;
 export const Visits_VisitHistoryOrderSnapshot = z
@@ -1623,6 +1682,16 @@ export const get_VisitOperation_list = {
   responses: { 200: Visits_PaginatedVisitsResponse, default: Common_Error },
 };
 
+export type get_VisitOperation_getIssueSheet = __TypedOpenapi.Endpoints.get_VisitOperation_getIssueSheet;
+export const get_VisitOperation_getIssueSheet = {
+  method: z.literal("GET"),
+  path: z.literal("/visits/issue-sheet"),
+  requestFormat: z.literal("json"),
+  responseFormat: z.literal("json"),
+  parameters: { query: z.strictObject({ startDate: z.iso.date(), endDate: z.iso.date() }) },
+  responses: { 200: Visits_IssueSheetResponse, default: Common_Error },
+};
+
 export type get_VisitOperation_getIssuedVisits = __TypedOpenapi.Endpoints.get_VisitOperation_getIssuedVisits;
 export const get_VisitOperation_getIssuedVisits = {
   method: z.literal("GET"),
@@ -1969,6 +2038,7 @@ export const EndpointByMethod = {
     "/costumes/{costumeId}/availability": get_CostumeOperations_getDetailedAvailability,
     "/costumes/{costumeId}/photos": get_CostumePhotoOperations_list,
     "/visits": get_VisitOperation_list,
+    "/visits/issue-sheet": get_VisitOperation_getIssueSheet,
     "/visits/issued": get_VisitOperation_getIssuedVisits,
     "/visits/issued-for-return": get_VisitOperation_getIssuedForReturn,
     "/visits/not_written": get_VisitOperation_getNotWritten,
@@ -2135,6 +2205,12 @@ export const endpointParameterStyles = {
         endDateTo: { style: "form", explode: false, allowReserved: false },
         page: { style: "form", explode: false, allowReserved: false },
         limit: { style: "form", explode: false, allowReserved: false },
+      },
+    },
+    "/visits/issue-sheet": {
+      query: {
+        startDate: { style: "form", explode: false, allowReserved: false },
+        endDate: { style: "form", explode: false, allowReserved: false },
       },
     },
     "/visits/issued": {

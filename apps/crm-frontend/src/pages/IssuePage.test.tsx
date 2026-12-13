@@ -77,6 +77,14 @@ function mockBackend(
   );
   server.use(
     http.get(`${API_URL}/visits/reserved`, reservedHandler),
+    http.get(`${API_URL}/visits/issue-sheet`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      return HttpResponse.json({
+        startDate: params.get("startDate"),
+        endDate: params.get("endDate"),
+        visits: [],
+      });
+    }),
     http.get(`${API_URL}/visits/search`, ({ request }) => {
       searchQueries.push(new URL(request.url).searchParams.get("q") ?? "");
       return HttpResponse.json([
@@ -381,6 +389,99 @@ describe("IssuePage", () => {
       await waitFor(() => expect(cancelled).toEqual([{ reason: "клиент передумал" }]));
       expect(issued).toHaveLength(0);
     });
+  });
+});
+
+describe("IssuePage tabs", () => {
+  const heldSheet = {
+    startDate: "2026-12-20",
+    endDate: "2026-12-20",
+    visits: [
+      {
+        ...visitForIssue,
+        client: { name: "Алия", phone: "+77071234567" },
+        orders: [
+          {
+            orderId: 11,
+            costumeId: 5,
+            childName: "Маша",
+            costumeName: "Эльза",
+            inventoryCode: "C-0128",
+            rentPrice: 8000,
+            prepaymentAmount: 3000,
+            tagStatus: "written",
+            parts: [],
+            photoCount: 0,
+            heldBy: {
+              visitId: 50,
+              visitCode: "5000",
+              clientName: "Дана",
+              clientPhone: "+77075555555",
+              endDateTime: "2026-12-20",
+              returnTimeUntil: "20:00",
+              overdue: false,
+              conflict: true,
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  it("shows the held costumes tab with a counter and opens the needing visit", async () => {
+    mockBackend();
+    server.use(
+      http.get(`${API_URL}/visits/issue-sheet`, () =>
+        HttpResponse.json(heldSheet),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<IssuePage />);
+
+    const tab = await screen.findByRole("tab", { name: /Ещё в прокате/ });
+    expect(await within(tab).findByText("1")).toBeInTheDocument();
+    await user.click(tab);
+
+    expect(await screen.findByText("C-0128 · Эльза")).toBeInTheDocument();
+    expect(screen.getByText("Дана")).toBeInTheDocument();
+    expect(screen.getByText("Вернут позже выдачи")).toBeInTheDocument();
+
+    await user.click(screen.getByText("C-0128 · Эльза"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says that all costumes are in place when nothing is held", async () => {
+    mockBackend();
+    const user = userEvent.setup();
+    renderWithProviders(<IssuePage />);
+
+    await user.click(await screen.findByRole("tab", { name: /Ещё в прокате/ }));
+
+    expect(await screen.findByText("Все костюмы на месте")).toBeInTheDocument();
+  });
+
+  it("enables the PDF button only when the period has visits", async () => {
+    mockBackend();
+    server.use(
+      http.get(`${API_URL}/visits/issue-sheet`, () =>
+        HttpResponse.json(heldSheet),
+      ),
+    );
+    renderWithProviders(<IssuePage />);
+
+    const button = await screen.findByRole("button", { name: /PDF на сборку/ });
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it("keeps the queue as the first tab", async () => {
+    mockBackend();
+    renderWithProviders(<IssuePage />);
+
+    expect(await screen.findByRole("tab", { name: "К выдаче" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await screen.findByText("#1648")).toBeInTheDocument();
   });
 });
 

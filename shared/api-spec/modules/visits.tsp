@@ -583,6 +583,61 @@ model VisitForIssueResponse {
   orders: VisitIssueOrder[];
 }
 
+/** Кто сейчас держит костюм, нужный для выдачи (заказ `issued` из другого визита). */
+model IssueSheetHeldBy {
+  visitId: int32;
+  visitCode: VisitCode;
+  clientName: CostumeApp.Clients.ClientName;
+  clientPhone: CostumeApp.Clients.PhoneString;
+  endDateTime: plainDate;
+  returnTimeUntil: TimeString;
+  /** Дата возврата держателя уже прошла относительно сегодняшнего дня. */
+  overdue: boolean;
+  /** Держатель вернёт костюм позже, чем его нужно выдать. */
+  conflict: boolean;
+}
+
+model IssueSheetOrder {
+  orderId: int32;
+  costumeId: int32;
+  inventoryCode: CostumeApp.Costumes.InventoryCode;
+  costumeName: string;
+  sizeLabel?: string;
+  heightFrom?: int32;
+  heightTo?: int32;
+  childName: CostumeApp.Children.ChildName;
+  rentPrice: int32;
+  prepaymentAmount: int32;
+  tagStatus: TagStatus;
+  /** Текущий состав костюма — строка «Положить: …». */
+  parts: CostumeApp.Costumes.CostumePart[];
+  ...CostumeApp.Costumes.CostumePhotoSummary;
+  /** Есть, если костюм сейчас у другого клиента. */
+  heldBy?: IssueSheetHeldBy;
+}
+
+model IssueSheetVisit {
+  visitId: int32;
+  visitCode: VisitCode;
+  client: { name: CostumeApp.Clients.ClientName; phone: CostumeApp.Clients.PhoneString };
+  startDateTime: plainDate;
+  endDateTime: plainDate;
+  issueTimeFrom: TimeString;
+  issueTimeTo: TimeString;
+  returnTimeUntil: TimeString;
+  notes: string;
+  totalRentPrice: int32;
+  totalPrepayment: int32;
+  remainingToPay: int32;
+  orders: IssueSheetOrder[];
+}
+
+model IssueSheetResponse {
+  startDate: plainDate;
+  endDate: plainDate;
+  visits: IssueSheetVisit[];
+}
+
 model IssuedForReturnResponse {
   visitId: int32;
   visitCode: VisitCode;
@@ -827,6 +882,13 @@ getReserved(
     @body body: PaginatedUnsettledVisitBalancesResponse;
   } | Common.Error;
 
+
+  @get
+  @route("issue-sheet")
+  getIssueSheet(@query startDate: plainDate, @query endDate: plainDate): {
+    @statusCode statusCode: 200;
+    @body body: IssueSheetResponse;
+  } | Common.Error;
 
   @get
   @route("{visitId}/for-issue")
