@@ -6,3 +6,4 @@ export * from "./costume-parts.js";
 export * from "./costumes.js";
 export * from "./visits-orders.js";
 export * from "./broadcasts.js";
+export * from "./broadcast-message.js";

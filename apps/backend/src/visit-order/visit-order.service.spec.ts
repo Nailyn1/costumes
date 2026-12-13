@@ -868,6 +868,7 @@ describe('VisitOrderService', () => {
       expect(prismaMock.notification.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           include: {
+            broadcastRecipient: true,
             visit: {
               include: {
                 client: true,
@@ -910,6 +911,7 @@ describe('VisitOrderService', () => {
         where: { visit: { deletedAt: null } },
         orderBy: { createdAt: 'desc' },
         include: {
+          broadcastRecipient: true,
           visit: {
             include: {
               client: true,

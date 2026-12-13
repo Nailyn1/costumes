@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { visitsService } from "../services/visits.service";
 import { socket } from "src/services/socket.client";
+import type { NotificationTypeDto } from "@costumes/shared";
 
 interface SocketResponse {
   status: "success" | "error";
@@ -47,11 +48,17 @@ export function useUpdatePhoneAndResend() {
   });
 }
 
-export function useShowNotification(enabled = true) {
+export function useShowNotification(
+  enabled = true,
+  type?: NotificationTypeDto,
+) {
   return useInfiniteQuery({
-    queryKey: ["notifications"],
+    queryKey: ["notifications", "list", type],
     queryFn: ({ pageParam }) =>
-      visitsService.getVisitsNotification({ page: pageParam }),
+      visitsService.getVisitsNotification({
+        page: pageParam,
+        ...(type ? { type } : {}),
+      }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
@@ -62,10 +69,13 @@ export function useShowNotification(enabled = true) {
   });
 }
 
-export function useSearchNotification(search: string) {
+export function useSearchNotification(
+  search: string,
+  type?: NotificationTypeDto,
+) {
   return useQuery({
-    queryKey: ["notifications", "search", search],
-    queryFn: () => visitsService.searchNotification(search),
+    queryKey: ["notifications", "search", search, type],
+    queryFn: () => visitsService.searchNotification(search, type),
     enabled: search.trim().length >= 2,
     placeholderData: keepPreviousData,
   });

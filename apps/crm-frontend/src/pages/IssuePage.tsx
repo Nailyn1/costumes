@@ -34,6 +34,7 @@ import {
   ISSUE_SHEET_MAX_DAYS,
   issueSheetPeriod,
 } from "src/features/visits/utils/heldCostumes";
+import { BroadcastTab } from "src/features/broadcast/BroadcastTab";
 
 export function IssuePage() {
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -112,6 +113,7 @@ export function IssuePage() {
           >
             Ещё в прокате
           </Tabs.Tab>
+          <Tabs.Tab value="broadcast">Рассылка</Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="queue">
@@ -179,6 +181,15 @@ export function IssuePage() {
               onOpenVisit={handleOpenVisitById}
             />
           )}
+        </Tabs.Panel>
+        <Tabs.Panel value="broadcast">
+          <BroadcastTab
+            date={
+              filters.startDate && filters.startDate === filters.endDate
+                ? filters.startDate
+                : null
+            }
+          />
         </Tabs.Panel>
       </Tabs>
       <IssueModal

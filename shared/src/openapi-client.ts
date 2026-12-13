@@ -204,12 +204,7 @@ export const Broadcasts_BroadcastProgressEvent = z
 
 export type Broadcasts_BroadcastRequest = __TypedOpenapi.Schemas.Broadcasts_BroadcastRequest;
 export const Broadcasts_BroadcastRequest = z
-  .object({
-    date: z.iso.date(),
-    visitIds: z.array(Broadcasts_PositiveId).min(1),
-    templates: Broadcasts_BroadcastTemplates,
-    closingTime: Visits_TimeString,
-  })
+  .object({ date: z.iso.date(), visitIds: z.array(Broadcasts_PositiveId).min(1), closingTime: Visits_TimeString })
   .catchall(z.unknown());
 
 export type Broadcasts_NotificationStatusUpdatedEvent =
@@ -705,6 +700,7 @@ export const Visits_NotificationItem = z
     type: Visits_NotificationType.optional(),
     skipReason: Visits_NotificationSkipReason.optional(),
     visitCodes: z.array(Costumes_VisitCode).optional(),
+    canResend: z.boolean().optional(),
     visitCode: Costumes_VisitCode,
     clientName: Clients_ClientName,
     clientPhone: Clients_PhoneString,

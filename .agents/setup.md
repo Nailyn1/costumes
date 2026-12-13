@@ -106,6 +106,14 @@ pnpm dev:frontend             # vite → http://localhost:5173
 | `pnpm preview` | предпросмотр прод-сборки |
 | `pnpm test` / `pnpm test:watch` | Vitest |
 
+### Рассылка и локальный демо-стенд (T-124)
+
+- `BROADCAST_DELAY_MIN_SEC` / `BROADCAST_DELAY_MAX_SEC`: целые положительные секунды, MIN ≤ MAX, defaults **20 / 30**. Пауза после отправки, а не общий срок рассылки.
+- `WHATSAPP_MOCK=true` действует только при явном `NODE_ENV=development` или `test`: наличие WhatsApp имитируется, `sendMessage` возвращает локальный mock-ID, внешних запросов нет. В `production` флаг игнорируется. Это явный режим стенда; один `NODE_ENV=development` не отключает реальный провайдер.
+- Для демонстрации Т-124 используются отдельные одноразовые контейнеры `costumes-broadcast-stand-postgres` (55432) и `costumes-broadcast-stand-redis` (56379). Демо-БД — `costumes_broadcast_demo`, тестовая — `costumes_broadcast_test`, integration Redis — db 15. Чужие контейнеры на 5432/6379 и обычные env проекта не меняются.
+- `apps/backend/test/support/broadcast-demo.ts` создаёт только искусственные записи, проверяет имя БД/локальный host/порт. Демо-вход: `broadcast-demo` / `broadcast-demo-2026`. Backend стенда — 5100, frontend — 5180 с `VITE_API_URL`/`VITE_SOCKET_URL=http://localhost:5100`, `CLIENT_URL=http://localhost:5180`, mock включён явно. Контейнеры без постоянных томов: данные исчезнут при их остановке. Стенд оставляется работающим для проверки владельцем.
+
+
 ## 5. Частые проблемы
 
 - **Backend не видит новые типы shared** → не выполнен `pnpm --filter @costumes/shared build`.

@@ -16,6 +16,7 @@ import { ActiveUserData, SocketWithAuth } from '../auth/active-user.interface';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { socketCorsOrigin } from '../config/cors.config';
+import type { BroadcastProgressEventDto } from '@costumes/shared';
 
 interface StatusUpdate {
   notificationId: number;
@@ -28,6 +29,10 @@ interface StatusUpdate {
 export class NotificationGateway implements OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
+
+  emitBroadcastProgress(payload: BroadcastProgressEventDto) {
+    this.server?.emit('broadcast_progress', payload);
+  }
 
   constructor(
     @Inject(forwardRef(() => NotificationService))

@@ -3,6 +3,13 @@ import { schemas } from "./schemas.js";
 
 export const BroadcastRequestSchema = schemas.Broadcasts_BroadcastRequest;
 export type BroadcastRequestDto = z.infer<typeof BroadcastRequestSchema>;
+export const BroadcastDateQuerySchema =
+  schemas.Broadcasts_BroadcastRequest.pick({ date: true });
+export type BroadcastDateQueryDto = z.infer<typeof BroadcastDateQuerySchema>;
+export const BroadcastSettingsSchema = schemas.Broadcasts_BroadcastRequest.pick(
+  { closingTime: true },
+);
+export type BroadcastSettingsDto = z.infer<typeof BroadcastSettingsSchema>;
 
 export const BroadcastTemplatesSchema = schemas.Broadcasts_BroadcastTemplates;
 export type BroadcastTemplatesDto = z.infer<typeof BroadcastTemplatesSchema>;
@@ -55,8 +62,11 @@ export type NotificationStatusUpdatedEventDto = z.infer<
 export const BroadcastStatusSchema = schemas.Broadcasts_BroadcastStatus;
 export type BroadcastStatusDto = z.infer<typeof BroadcastStatusSchema>;
 
-export const BroadcastPauseReasonSchema = schemas.Broadcasts_BroadcastPauseReason;
-export type BroadcastPauseReasonDto = z.infer<typeof BroadcastPauseReasonSchema>;
+export const BroadcastPauseReasonSchema =
+  schemas.Broadcasts_BroadcastPauseReason;
+export type BroadcastPauseReasonDto = z.infer<
+  typeof BroadcastPauseReasonSchema
+>;
 
 export const BroadcastAttemptStatusSchema =
   schemas.Broadcasts_BroadcastAttemptStatus;

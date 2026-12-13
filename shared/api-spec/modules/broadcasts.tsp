@@ -30,7 +30,7 @@ enum BroadcastAttemptStatus {
   uncertain,
 }
 
-/** Переменные: {Имя}, {КодВыдачи}, {ВремяЗакрытия}; формы числа через {Костюм}, {Его}, {ЗаНим}, {ОнГотов}, {КодПодпись}. Проверка переменных — общей схемой при реализации редактора. */
+/** Снимок статичного шаблона, выбранного сервером при запуске рассылки. */
 @minLength(1)
 @maxLength(4000)
 scalar MessageTemplate extends string;
@@ -46,7 +46,6 @@ model BroadcastRequest {
   date: plainDate;
   @minItems(1)
   visitIds: PositiveId[];
-  templates: BroadcastTemplates;
   /** Часть сообщения, не ограничение времени запуска/завершения. */
   closingTime: CostumeApp.Visits.TimeString;
 }

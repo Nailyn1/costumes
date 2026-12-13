@@ -99,7 +99,7 @@ export namespace Schemas {
   } & Record<string, unknown>;
   export type Broadcasts_BroadcastStatus = "running" | "paused" | "stopped" | "finished";
   /**
-   * Переменные: {Имя}, {КодВыдачи}, {ВремяЗакрытия}; формы числа через {Костюм}, {Его}, {ЗаНим}, {ОнГотов}, {КодПодпись}. Проверка переменных — общей схемой при реализации редактора.
+   * Снимок статичного шаблона, выбранного сервером при запуске рассылки.
    */
   export type Broadcasts_MessageTemplate = string;
   /**
@@ -162,7 +162,6 @@ export namespace Schemas {
   export type Broadcasts_BroadcastRequest = {
     date: string;
     visitIds: Array<Broadcasts_PositiveId>;
-    templates: Broadcasts_BroadcastTemplates;
     closingTime: Visits_TimeString;
   } & Record<string, unknown>;
   /**
@@ -526,6 +525,10 @@ export namespace Schemas {
      * Все коды объединённого приглашения; visitCode сохраняется для совместимости.
      */
     visitCodes?: Array<Costumes_VisitCode>;
+    /**
+     * Сервер запрещает повтор для skipped, отправляемых и неопределённых попыток.
+     */
+    canResend?: boolean;
     visitCode: Costumes_VisitCode;
     clientName: Clients_ClientName;
     clientPhone: Clients_PhoneString;

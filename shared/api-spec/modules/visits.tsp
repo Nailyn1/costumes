@@ -769,11 +769,13 @@ model GetIssuedResponse{
 model NotificationItem {
   notificationId: int32;
   status: NotificationStatus;
-  /** Необязательно до подключения нового backend; затем сделать обязательным. */
+  /** Необязательно для совместимости со старыми ответами; новый backend возвращает тип. */
   type?: NotificationType;
   skipReason?: NotificationSkipReason;
   /** Все коды объединённого приглашения; visitCode сохраняется для совместимости. */
   visitCodes?: VisitCode[];
+  /** Сервер запрещает повтор для skipped, отправляемых и неопределённых попыток. */
+  canResend?: boolean;
   visitCode: VisitCode;
   clientName: CostumeApp.Clients.ClientName;
   clientPhone: CostumeApp.Clients.PhoneString;

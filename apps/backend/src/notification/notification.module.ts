@@ -38,6 +38,11 @@ import { NotificationRepository } from './notification.repository';
     NotificationGateway,
     WsJwtGuard,
   ],
-  exports: [BullModule, NotificationService, NotificationRepository],
+  exports: [
+    BullModule,
+    NotificationService,
+    NotificationRepository,
+    NotificationGateway,
+  ],
 })
 export class NotificationModule {}

@@ -30,7 +30,7 @@ graph TD
     NGINX -->|/socket.io/*| BE
     BE -->|Prisma 7 + adapter-pg| PG[(PostgreSQL 15)]
     BE -->|ioredis| R[(Redis 7)]
-    BE -->|BullMQ queue 'notifications'| R
+    BE -->|BullMQ queues notifications, broadcasts| R
     BE -->|HTTP| GA[Green-API / WhatsApp]
     BE -->|S3 API: фото костюмов| S3[(S3 PS Cloud, публичный бакет)]
     FE -.->|GET фото по публичному URL| S3
@@ -44,17 +44,17 @@ graph TD
 ## 3. Компоненты
 
 ### shared (контракт)
-TypeSpec (`shared/api-spec`) → `openapi.yaml` → `typed-openapi` → `shared/src/openapi-client.ts` (Zod 4 схемы + typed client). Frontend transport подключает клиент к Axios singleton и его interceptors. Поверх — ручные экспорты в `shared/src/{auth,children-client,costumes,visits-orders}.ts`. Подробно: [shared-api.md](./shared-api.md).
+TypeSpec (`shared/api-spec`) → `openapi.yaml` → `typed-openapi` → `shared/src/openapi-client.ts` (Zod 4 схемы + typed client). Frontend transport подключает клиент к Axios singleton и его interceptors. Поверх — ручные экспорты в `shared/src/{auth,children-client,costumes,visits-orders,broadcasts}.ts`; статичные тексты рассылки и подстановка форм числа — `broadcast-message.ts`. Подробно: [shared-api.md](./shared-api.md).
 
 **Как пакеты потребляют shared:**
 - **Backend** — через собранный `shared/dist` (`main: ./dist/index.js`, CommonJS). После правок shared нужен `build`.
 - **Frontend** — напрямую из `shared/src` через path alias в `tsconfig.app.json` + `vite-tsconfig-paths`. Сборка shared фронту не нужна.
 
 ### backend (NestJS 12)
-Модули: `auth`, `client-child`, `costumes`, `costume-photos`, `storage` (S3), `visit-order`, `notification`, `prisma`, `redis` (+ `queue.module`). Обычно слои Controller → Service → Prisma; в `notification` Prisma-выборки вынесены в узкий `NotificationRepository`. Глобально: `ZodValidationPipe`, `PrismaClientExceptionFilter`, `SentryInterceptor`, `IdempotencyInterceptor`, логгер Pino. Подробно: [backend.md](./backend.md).
+Модули: `auth`, `client-child`, `costumes`, `costume-photos`, `storage` (S3), `visit-order`, `notification`, `broadcast`, `prisma`, `redis` (+ `queue.module`). Новые модули используют Controller → Service → Repository → Prisma; в старых остаются прямые обращения сервиса к Prisma. В `broadcast` — отдельные repository и процессор очереди. Глобально: `ZodValidationPipe`, `PrismaClientExceptionFilter`, `SentryInterceptor`, `IdempotencyInterceptor`, логгер Pino. Подробно: [backend.md](./backend.md).
 
 ### frontend (React 19 + Vite 8)
-Feature-based структура (`features/{auth,clients-children,costumes,visits}`), Mantine 9, TanStack Query 5, Zustand 5, React Router 7, Socket.IO-клиент. Подробно: [frontend.md](./frontend.md).
+Feature-based структура (`features/{auth,clients-children,costumes,visits,broadcast}`), Mantine 9, TanStack Query 5, Zustand 5, React Router 7, Socket.IO-клиент. Подробно: [frontend.md](./frontend.md).
 
 ### Redis — для чего используется
 | Ключ | Назначение | TTL |
@@ -65,6 +65,11 @@ Feature-based структура (`features/{auth,clients-children,costumes,visi
 | `whatsapp:instance:{id}:status` / `:last_ts` | состояние WhatsApp-инстанса | без TTL |
 | `whatsapp:availability:{sha256(phone)}` | результат `checkWhatsapp` (`exists`/`absent`), без номера в ключе | 1 час |
 | `bull:notifications:*` | очередь BullMQ | управляет BullMQ |
+| `bull:broadcasts:*` | последовательная цепочка приглашений забрать раньше | управляет BullMQ |
+| `broadcast:{id}:lock` | блокировка шага рассылки; владелец продлевает и атомарно освобождает | 120 с с продлением |
+
+### Рассылки (T-124)
+Модуль `broadcast` содержит controller → service → repository и BullMQ-процессор. Состояние, снимок настроек, последовательность и время следующего шага хранятся в PostgreSQL. В очереди только следующий шаг; глобальная concurrency очереди — 1. После рестарта и раз в 10 с восстанавливаются недостающие шаги, оставшаяся задержка соблюдается. Незавершённый запрос без живой блокировки фиксируется как неопределённый, без автоматического повтора. Конкурентный запуск на дату ограничивается частичным уникальным индексом БД и Serializable-транзакцией. Прогресс — `broadcast_progress` через существующий авторизованный Socket.IO; после reconnect frontend перечитывает HTTP-состояние, во время работы дополнительно опрашивает его раз в 5 с. `GET /broadcasts/active` возвращает последнее состояние на дату, в том числе завершённое для показа итога; отсутствие — JSON `null`.
 
 ### S3: фото костюмов
 Хранилище — S3 PS Cloud (как в проекте secmarket), **публичный бакет** под костюмы. Бэкенд принимает фото `multipart` и сам кладёт их в S3 (`S3StorageService`, `@aws-sdk/client-s3`): прямая загрузка из браузера не проходила защиту провайдера. Браузер заранее сжимает фото (основное ~1600 px ≤ 2 МБ и превью ~320 px ≤ 200 КБ), поэтому запрос небольшой; nginx на `/api/` пропускает тело до `client_max_body_size 6m`.
