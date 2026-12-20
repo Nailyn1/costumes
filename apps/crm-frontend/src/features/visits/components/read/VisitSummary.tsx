@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import type { VisitReadDetailDto } from "@costumes/shared";
 import { CostumePhotosModalButton } from "src/features/costumes/photos/components/CostumePhotosModalButton";
 import { formatPhoneNumber, formatStayDates } from "src/utils/formatters";
+import { OrderWithoutTagBadge } from "../OrderTagStatusBadge";
 import {
   formatVisitMoney,
   visitStatusLabels,
@@ -152,9 +153,10 @@ export function VisitCostumeCard({
           </Text>
           <CostumePhotosModalButton costumeId={order.costumeId} costumeName={order.costumeName} inventoryCode={order.inventoryCode} photoCount={order.photoCount} allowUpload={false} onOpenChange={onPhotoOpenChange} />
         </Group>
-        <Badge variant="outline" w="fit-content" size="sm">
-          {orderStatuses[order.status]}
-        </Badge>
+        <Group gap="xs">
+          <Badge variant="outline" size="sm">{orderStatuses[order.status]}</Badge>
+          <OrderWithoutTagBadge tagStatus={order.tagStatus} />
+        </Group>
         <Text size="sm">Ребёнок: {order.childName}</Text>
         <Text size="sm" fw={600}>
           Аренда {formatVisitMoney(order.rentPrice)} · оплачено по заказу{" "}

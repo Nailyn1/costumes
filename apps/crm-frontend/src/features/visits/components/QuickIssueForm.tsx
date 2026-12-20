@@ -48,6 +48,7 @@ import type { SelectedClientData } from "src/features/clients-children/types/cli
 import { costumesKeys } from "src/features/costumes/hooks/useCostumes";
 import type { SelectedCostumeData } from "src/features/costumes/types/costumeTypes";
 import { formatVisitDate } from "../utils/visitReadFormatters";
+import type { IssueCompletion } from "./issuePage/IssueCompletionModal";
 
 interface QuickIssueFormProps {
   active: boolean;
@@ -57,7 +58,7 @@ interface QuickIssueFormProps {
   prepaymentTotal: number;
   onOrdersChange: (orders: VisitOrder[]) => void;
   onNotesChange: (notes: string) => void;
-  onStartAnother: () => void;
+  onStartAnother: (issue: IssueCompletion) => void;
   onPendingChange: (pending: boolean) => void;
   onClientError: (error: string | null) => void;
 }
@@ -360,11 +361,17 @@ export function QuickIssueForm({
     }
     setPendingRequest(request);
     try {
-      await quickIssue.mutateAsync(request);
+      const result = await quickIssue.mutateAsync(request);
       clearPendingQuickIssueRequest(userLogin);
       setPendingRequest(null);
       setReviewOpened(false);
-      onStartAnother();
+      onStartAnother({
+        visitId: result.visitId,
+        visitCode: result.visitCode,
+        endDateTime: request.endDateTime,
+        returnTimeUntil: request.returnTimeUntil,
+        deposit: request.deposit,
+      });
     } catch (error) {
       if (isAmbiguousFailure(error)) {
         notifications.show({

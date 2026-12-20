@@ -11,11 +11,13 @@ import { calcOrderTotals } from "../utils/orderTotals";
 import type { BookingFormValues } from "../types/visitTypes";
 import { useAuthStore } from "src/stores/auth.store";
 import { getPendingQuickIssueRequest } from "../utils/quickIssueRequestStorage";
+import { IssueCompletionModal, type IssueCompletion } from "./issuePage/IssueCompletionModal";
 
 type CreationMode = "booking" | "quick";
 
 export function CreateBookingForm() {
   const [formKey, setFormKey] = useState(0);
+  const [completedIssue, setCompletedIssue] = useState<IssueCompletion | null>(null);
   const restoredRequest = getPendingQuickIssueRequest(
     useAuthStore.getState().user?.login ?? null,
   );
@@ -62,7 +64,8 @@ export function CreateBookingForm() {
     setFormKey((previous) => previous + 1);
   };
 
-  const handleQuickNext = () => {
+  const handleQuickNext = (issue: IssueCompletion) => {
+    setCompletedIssue(issue);
     form.reset();
     setMode("quick");
     setQuickPending(false);
@@ -71,7 +74,7 @@ export function CreateBookingForm() {
 
   const prepaymentTotal = calcOrderTotals(form.values.orders).prepayment;
 
-  return (
+  const formContent = (
     <Stack key={formKey} gap="xl" pb={100}>
       <Title order={2}>
         {mode === "booking" ? "Создание брони" : "Быстрая выдача"}
@@ -161,5 +164,12 @@ export function CreateBookingForm() {
         }
       />
     </Stack>
+  );
+
+  return (
+    <>
+      {formContent}
+      <IssueCompletionModal issue={completedIssue} onClose={() => setCompletedIssue(null)} />
+    </>
   );
 }

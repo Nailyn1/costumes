@@ -290,6 +290,11 @@ describe("IssuePage", () => {
           deposit: { type: label === "Док" ? "document" : "none" },
         });
         expect(issued[0].body.deposit).not.toHaveProperty("amount");
+        if (label === "Нет") {
+          const completion = await screen.findByRole("dialog", { name: "Костюмы выданы" });
+          expect(within(completion).getByText("Без залога")).toBeInTheDocument();
+          expect(within(completion).queryByText("Подпишите документы по залогу")).not.toBeInTheDocument();
+        }
       },
     );
 
@@ -309,13 +314,11 @@ describe("IssuePage", () => {
       await user.click(button);
 
       await waitFor(() => expect(issued).toHaveLength(1));
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      await screen.findByRole("dialog", { name: "Костюмы выданы" });
       expect(issued).toHaveLength(1);
     });
 
-    it("closes the modal and removes the visit from the list after a successful issue", async () => {
+    it("keeps the deposit reminder open after the issued visit leaves the queue", async () => {
       const showSpy = vi.spyOn(notifications, "show");
       mockBackend();
       const user = userEvent.setup();
@@ -326,13 +329,16 @@ describe("IssuePage", () => {
         within(dialog).getByRole("button", { name: "Выдать костюмы" }),
       );
 
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      const completion = await screen.findByRole("dialog", { name: "Костюмы выданы" });
+      expect(await screen.findByText("На эти даты заказов нет")).toBeInTheDocument();
+      expect(within(completion).getByText("#1648")).toBeInTheDocument();
+      expect(within(within(completion).getByText("Маша").parentElement!).getByText("Эльза")).toBeInTheDocument();
+      expect(within(within(completion).getByText("Даша").parentElement!).getByText("Анна")).toBeInTheDocument();
+      expect(within(completion).getByText("Подпишите документы по залогу")).toBeInTheDocument();
+      expect(within(completion).getByText("Документ")).toBeInTheDocument();
+      await user.click(within(completion).getByRole("button", { name: "Готово" }));
+      await waitFor(() => expect(completion).not.toBeInTheDocument());
       expect(screen.queryByText("#1648")).not.toBeInTheDocument();
-      expect(
-        screen.getByText("На эти даты заказов нет"),
-      ).toBeInTheDocument();
       expect(showSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: "Визит 1648 успешно выдан!",

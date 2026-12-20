@@ -2457,6 +2457,7 @@ export class VisitOrderService {
         rentPrice: order.rentPrice,
         prepaymentAmount: order.prepaymentAmount,
         finalPayment: order.finalPayment ?? 0,
+        tagStatus: order.tagStatus,
         returned: order.status === OrderStatus.returned,
         parts: orderCostumeParts(order),
       })),

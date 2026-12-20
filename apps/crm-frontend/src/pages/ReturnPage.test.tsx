@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { API_URL, server } from "../../test/server";
 import { ReturnPage } from "./ReturnPage";
+import type { Visits_TagStatus } from "@costumes/shared";
 
 type DepositInfo = { type: "cash" | "document" | "none"; amount?: number };
 type Balance = { totalRent: number; totalPrepayment: number; totalReceived: number; totalRefunded: number; signedBalance: number; debt: number; refundDue: number };
@@ -141,6 +142,30 @@ async function selectAllCostumes(user: User, dialog: HTMLElement) {
 }
 
 describe("ReturnPage: awaiting list", () => {
+  it.each<Visits_TagStatus>(["not_written", "not_required"])(
+    "shows «Без бирки» only on the costume without a tag (%s)",
+    async (tagStatus) => {
+      mockBackend();
+      const data = visitForReturn({ type: "document" }, paidBalance);
+      server.use(
+        http.get(`${API_URL}/visits/1/for-return`, () =>
+          HttpResponse.json({
+            ...data,
+            orders: [
+              { ...data.orders[0], tagStatus },
+              { ...data.orders[1], tagStatus: "written" },
+            ],
+          }),
+        ),
+      );
+      const dialog = await openReturnModal(userEvent.setup());
+      const withoutTag = within(dialog).getByText("Эльза").parentElement!;
+      const withTag = within(dialog).getByText("Анна").parentElement!;
+      expect(within(withoutTag).getByText("Без бирки")).toBeInTheDocument();
+      expect(within(withTag).queryByText("Без бирки")).not.toBeInTheDocument();
+    },
+  );
+
   it("opens costume photos without toggling return selection or losing the comment", async () => {
     mockBackend();
     const data = visitForReturn({ type: "document" }, paidBalance);

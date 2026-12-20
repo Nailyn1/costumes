@@ -141,6 +141,12 @@ describe('quick issue (integration)', () => {
       prepaymentAmount: 0,
       finalPayment: 1500,
     });
+    const forReturn = await api
+      .get(`/visits/${visitId}/for-return`)
+      .expect(200);
+    expect(forReturn.body).toMatchObject({
+      orders: [{ orderId: visit.orders[0].id, tagStatus: 'not_required' }],
+    });
     expect(visit.deposits).toHaveLength(1);
     expect(visit.deposits[0]).toMatchObject({
       type: 'cash',
