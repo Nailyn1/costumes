@@ -689,6 +689,8 @@ model VisitReturnOrder {
   childName: CostumeApp.Children.ChildName;
   costumeName: string;
   inventoryCode: CostumeApp.Costumes.InventoryCode;
+  /** Статус физической бирки заказа. */
+  tagStatus?: TagStatus;
   rentPrice: int32;
   prepaymentAmount: int32;
   finalPayment: int32;

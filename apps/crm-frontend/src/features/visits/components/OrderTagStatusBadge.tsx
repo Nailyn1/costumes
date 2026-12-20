@@ -22,3 +22,9 @@ export function OrderTagStatusBadge({
     </Badge>
   );
 }
+
+export function OrderWithoutTagBadge({ tagStatus }: { tagStatus?: Visits_TagStatus }) {
+  if (tagStatus !== "not_written" && tagStatus !== "not_required") return null;
+
+  return <Badge color="orange" variant="light">Без бирки</Badge>;
+}

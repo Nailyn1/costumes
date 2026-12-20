@@ -1318,6 +1318,7 @@ export const Visits_VisitReturnOrder = z
     childName: Children_ChildName,
     costumeName: z.string(),
     inventoryCode: Costumes_InventoryCode,
+    tagStatus: Visits_TagStatus.optional(),
     rentPrice: z.number().int(),
     prepaymentAmount: z.number().int(),
     finalPayment: z.number().int(),

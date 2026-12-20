@@ -324,6 +324,28 @@ describe("visit read pages", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("marks each costume without a physical tag in the visit", async () => {
+    const baseOrder = visitDetail().orders[0];
+    const orders = [
+      baseOrder,
+      { ...baseOrder, orderId: 52, costumeName: "Анна", tagStatus: "not_required" },
+      { ...baseOrder, orderId: 53, costumeName: "Снежинка", tagStatus: "not_written" },
+    ] satisfies VisitReadDetailDto["orders"];
+    server.use(
+      http.get(`${API_URL}/visits/41`, () => HttpResponse.json(visitDetail({ orders }))),
+      http.get(`${API_URL}/visits/41/history`, () => HttpResponse.json(emptyHistory)),
+    );
+    renderDetail();
+
+    const dialog = await screen.findByRole("dialog", { name: /Алия · #0041/ });
+    for (const order of orders) {
+      const title = within(dialog).getByText(`${order.costumeName} (${order.inventoryCode})`);
+      const badge = within(title.parentElement!.parentElement!).queryByText("Без бирки");
+      if (order.tagStatus === "written") expect(badge).not.toBeInTheDocument();
+      else expect(badge).toBeInTheDocument();
+    }
+  });
+
   it("does not present the migration timestamp as the receipt date of imported money", async () => {
     const imported = visitDetail({
       status: "completed",

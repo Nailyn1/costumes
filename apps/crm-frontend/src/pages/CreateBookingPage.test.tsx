@@ -13,7 +13,7 @@ import { useAuthStore } from "../stores/auth.store";
 import {
   savePendingQuickIssueRequest,
 } from "../features/visits/utils/quickIssueRequestStorage";
-import type { QuickIssueVisitRequestDto } from "@costumes/shared";
+import type { QuickIssueVisitRequestDto, VisitReadDetailDto } from "@costumes/shared";
 
 /**
  * Форма кладёт выбранные сущности в кэш через setQueryData без подписчиков
@@ -73,6 +73,29 @@ const createdVisit = {
   orders: [],
 };
 
+const quickIssuedVisit: VisitReadDetailDto = {
+  id: 321,
+  visitCode: "1648",
+  status: "issued",
+  version: 1,
+  client: { id: 1, name: "Алия", phone: "+77071234567" },
+  startDateTime: "2026-12-10",
+  endDateTime: "2026-12-12",
+  issueTimeFrom: "09:00",
+  issueTimeTo: "09:00",
+  returnTimeUntil: "18:00",
+  notes: "",
+  createdAt: "2026-12-10T09:00:00.000Z",
+  orders: [{
+    orderId: 1, childId: 10, childName: "Маша", costumeId: 5, costumeName: "Эльза",
+    inventoryCode: "C-0128", photoCount: 0, status: "issued", tagStatus: "not_required",
+    rentPrice: 8000, prepaymentAmount: 0,
+  }],
+  deposits: [],
+  moneyOperations: [],
+  totals: { totalRent: 8000, totalPrepayment: 0, totalRemaining: 0 },
+};
+
 interface CapturedVisit {
   body: Record<string, unknown>;
   sendNotification: string | null;
@@ -91,6 +114,7 @@ function mockBackend(
   );
   server.use(
     http.get(`${API_URL}/costume-categories`, () => HttpResponse.json([])),
+    http.get(`${API_URL}/visits/321`, () => HttpResponse.json(quickIssuedVisit)),
     http.get(`${API_URL}/clients/search`, () => HttpResponse.json([aliya])),
     http.get(`${API_URL}/clients/:clientId/whatsapp-availability`, () => {
       whatsappChecks();
@@ -705,8 +729,16 @@ describe("CreateBookingPage", () => {
     expect(requests[0]).toMatchObject({ endDateTime: "2026-12-12" });
     expect(await screen.findByText("Визит №1648 создан")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Имя или телефон")).toHaveValue("");
+    const completion = await screen.findByRole("dialog", { name: "Костюмы выданы" });
+    expect(within(completion).getByText("#1648")).toBeInTheDocument();
+    expect(within(completion).getByText("Подпишите документы по залогу")).toBeInTheDocument();
+    expect(within(completion).getByText(/5\s000 ₸/)).toBeInTheDocument();
+    expect(within(completion).getByText("12.12.2026 до 18:00")).toBeInTheDocument();
+    const child = await within(completion).findByText("Маша");
+    expect(within(child.parentElement!).getByText("Эльза")).toBeInTheDocument();
+    await user.click(within(completion).getByRole("button", { name: "Готово" }));
+    await waitFor(() => expect(completion).not.toBeInTheDocument());
     expect(screen.getByRole("heading", { name: "Быстрая выдача" })).toBeInTheDocument();
-    expect(screen.queryByText("Выдача оформлена")).not.toBeInTheDocument();
   });
 
   it("retries an ambiguous 401/5xx sequence with the exact command body", async () => {
@@ -746,7 +778,7 @@ describe("CreateBookingPage", () => {
     expect(whatsappChecks).toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Повторить выдачу" }));
-    await screen.findByText("Визит №1648 создан");
+    await screen.findByRole("dialog", { name: "Костюмы выданы" });
     expect(requests).toHaveLength(3);
     expect(requests[0]).toEqual(requests[2]);
   });
@@ -857,6 +889,19 @@ describe("CreateBookingPage", () => {
     expect(screen.getByText(/Получено сейчас: 9 000 ₸/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Повторить выдачу" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Проверить и выдать" })).not.toBeInTheDocument();
+    server.use(
+      http.post(`${API_URL}/visits/quick-issue`, () => HttpResponse.json({
+        visitId: 321, visitCode: "1648", status: "issued", version: 1,
+        balance: {
+          totalRent: 8000, totalPrepayment: 0, totalReceived: 9000,
+          totalRefunded: 0, signedBalance: -1000, debt: 0, refundDue: 1000,
+        },
+      }, { status: 201 })),
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Повторить выдачу" }));
+    const completion = await screen.findByRole("dialog", { name: "Костюмы выданы" });
+    const child = await within(completion).findByText("Маша");
+    expect(within(child.parentElement!).getByText("Эльза")).toBeInTheDocument();
   });
 
   it("does not restore another user's pending quick issue", () => {

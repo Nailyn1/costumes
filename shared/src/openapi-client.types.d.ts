@@ -1003,6 +1003,7 @@ export namespace Schemas {
     childName: Children_ChildName;
     costumeName: string;
     inventoryCode: Costumes_InventoryCode;
+    tagStatus?: Visits_TagStatus;
     rentPrice: number;
     prepaymentAmount: number;
     finalPayment: number;

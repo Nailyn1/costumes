@@ -26,6 +26,7 @@ import {
   IssuePaymentFields,
   IssueSubmitButton,
 } from "./IssueDetails";
+import { IssueCompletionModal, type IssueCompletion } from "./IssueCompletionModal";
 
 interface IssueModalProps {
   opened: boolean;
@@ -49,6 +50,7 @@ export function IssueModal({
   const issueMutation = useIssueVisit();
   const stackId = useId();
   const cancelMutation = useCancelVisit();
+  const [completedIssue, setCompletedIssue] = useState<IssueCompletion | null>(null);
 
   const form = useForm({
     initialValues: {
@@ -115,12 +117,23 @@ export function IssueModal({
       {
         onSuccess: () => {
           handleClose();
+          setCompletedIssue({
+            visitCode: data.visitCode,
+            endDateTime: data.endDateTime,
+            returnTimeUntil: data.returnTimeUntil,
+            deposit: payload.deposit,
+            orders: data.orders.map(({ orderId, childName, costumeName }) => ({
+              orderId,
+              childName,
+              costumeName,
+            })),
+          });
         },
       },
     );
   });
 
-  return (
+  const issueForm = (
     <Modal
       stackId={stackId}
       opened={opened}
@@ -281,5 +294,12 @@ export function IssueModal({
         </form>
       )}
     </Modal>
+  );
+
+  return (
+    <>
+      {issueForm}
+      <IssueCompletionModal issue={completedIssue} onClose={() => setCompletedIssue(null)} />
+    </>
   );
 }
